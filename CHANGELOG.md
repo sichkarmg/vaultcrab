@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the first output came, the window-change requests, a failed keepalive, how the session channel and
   the SSH connection were closed (with the disconnect reason of the server) and how many bytes came.
 
+### Fixed
+- A server that closes the session right after the login without any output (APC network cards do
+  this when their own check of the login or the password fails, or when all their sessions are in
+  use) is reported as such instead of "connection lost".
+
 ### Changed
 - The README screenshots are made again, in color and with what is new up to 1.2.0 (color labels,
   marked hosts, split panes, the External programs settings), and the README has a gallery of all

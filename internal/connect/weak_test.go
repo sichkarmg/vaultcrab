@@ -141,3 +141,26 @@ func TestDropTrace(t *testing.T) {
 		}
 	}
 }
+
+// A server that closes the session right after the shell started, without
+// output (APC cards with a wrong login), is reported as such, not as a lost
+// connection.
+func TestClosedAfterLogin(t *testing.T) {
+	srv := newTestServer(t, nil)
+	srv.silent.Store(true)
+	sec := secret.New([]byte("pw"))
+	c, err := DialSSH(context.Background(), srv.host("u"), &sec, 80, 24, SSHOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, 64)
+	for {
+		if _, err := c.Read(buf); err != nil {
+			break
+		}
+	}
+	<-c.Done()
+	if !errors.Is(c.Err(), ErrClosedAfterLogin) {
+		t.Fatalf("err %v", c.Err())
+	}
+}

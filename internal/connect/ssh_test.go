@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -36,6 +37,7 @@ type testServer struct {
 	sizes   []string
 	reqs    []string // global/channel requests other than pty/shell/window-change
 	l       net.Listener
+	silent  atomic.Bool // close the session right after the shell starts (an APC card refusing the login)
 }
 
 func newTestServer(t *testing.T, clientKey ssh.PublicKey) *testServer {
@@ -119,6 +121,11 @@ func (s *testServer) serve(c net.Conn, cfg *ssh.ServerConfig) {
 					s.addSize(binary.BigEndian.Uint32(r.Payload), binary.BigEndian.Uint32(r.Payload[4:]))
 				case "shell":
 					r.Reply(true, nil)
+					if s.silent.Load() {
+						ch.Close()
+						c.Close()
+						return
+					}
 					go func() {
 						io.WriteString(ch, "welcome\r\n")
 						buf := make([]byte, 256)

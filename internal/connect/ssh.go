@@ -48,6 +48,18 @@ type SSHOptions struct {
 // ErrAuthFailed: the server refused the login or the password (or key).
 var ErrAuthFailed = errors.New("authentication failed")
 
+// ErrClosedAfterLogin: the server ended the session right after the shell
+// started, without any output or exit status. Some devices (APC network
+// management cards, cryptlib) accept any login in SSH and close the session
+// when their own check of the login or the password fails, or when all of
+// their sessions are in use.
+var ErrClosedAfterLogin = errors.New("the server closed the session right after the login, without output: " +
+	"some devices (e.g. APC network cards) do this when the login or the password is wrong, or when all their sessions are in use")
+
+// closedAfterLogin is how soon after the shell started a silent close is
+// taken for ErrClosedAfterLogin.
+const closedAfterLogin = 3 * time.Second
+
 // ErrNoCredential: the vault item has no password or key.
 var ErrNoCredential = errors.New("empty credential in vault")
 
@@ -409,6 +421,8 @@ func startShell(ctx context.Context, client *ssh.Client, termName string, cols, 
 		case err == nil:
 		case errors.As(err, &exitErr):
 			err = fmt.Errorf("remote shell exited with status %d", exitErr.ExitStatus())
+		case errors.As(err, &missing) && c.received.Load() == 0 && time.Since(c.started) < closedAfterLogin:
+			err = ErrClosedAfterLogin
 		case errors.As(err, &missing):
 			err = errors.New("connection lost")
 		}

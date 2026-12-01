@@ -72,7 +72,9 @@ The light themes (`gruvbox-light`, `solarized-light`, `catppuccin-latte`) are sh
   devices (e.g. MikroTik RouterOS 6). Very old devices (UPS and PDU cards, old switches) with an
   insecure host key, such as 768-bit RSA, connect after you accept the key in a warning dialog
   (once, or remembered in the file `weak_host_keys` next to `known_hosts`); every connection that uses a weak key or weak
-  algorithms prints a yellow warning in the terminal.
+  algorithms prints a yellow warning in the terminal. APC network cards accept any login in SSH and
+  close the session right after it when the login or the password is wrong (default users `apc`,
+  `device`, `readonly`): Vaultcrab says so instead of "connection lost".
 - **Wrong password?** When the server refuses the login and password of the item (or the item has
   none), a dialog asks for them and connects; after that works, Vaultcrab offers to save the new
   login and password to the item.

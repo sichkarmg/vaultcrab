@@ -86,6 +86,7 @@ func plainDialErr(err error) error {
 // shell with a cols×rows PTY there. The agent is never forwarded. Errors
 // are *JumpError. The jump host is closed with the connection.
 func DialJump(ctx context.Context, jump, target Hop, cols, rows int, o SSHOptions) (*Conn, error) {
+	ctx, _ = withWarnings(ctx) // DialVia collects the warnings of both hops
 	jc, err := DialJumpHost(ctx, jump, o)
 	if err != nil {
 		return nil, err
@@ -220,6 +221,7 @@ func (j *JumpClient) keepalive(every time.Duration) {
 // shell with a cols×rows PTY. Errors are *JumpError. via is not closed.
 func DialVia(ctx context.Context, via Dialer, jumpName string, target Hop, cols, rows int, o SSHOptions) (*Conn, error) {
 	o = o.withDefaults()
+	ctx, warns := withWarnings(ctx)
 	target.defaults("target", target.Addr)
 	tracef(ctx, "target %s as %q, %s", target.Addr, target.User, target.AuthInfo)
 	tc, _, err := dialHop(ctx, target.Addr, target.User, target.Auth, target.Keys, o, via)
@@ -231,6 +233,7 @@ func DialVia(ctx context.Context, via Dialer, jumpName string, target Hop, cols,
 		tc.Close()
 		return nil, hopFail(ctx, true, jumpName, target, err)
 	}
+	c.warnings = warns.get()
 	tracef(ctx, "PTY %s %dx%d, shell started on the target", o.Term, cols, rows)
 	if o.Keepalive > 0 {
 		go c.keepalive(o.Keepalive)

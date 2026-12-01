@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Very old devices with an insecure host key (RSA under 1024 bits, e.g. UPS and PDU network cards
+  with `SSH-2.0-cryptlib`) can be connected to: instead of the error "crypto/rsa: 768-bit keys are
+  insecure", an "Insecure host key" dialog warns and asks (Reject is focused; accept once, or accept
+  and remember in `ssh.weak_host_keys` by host and fingerprint). Every connection that uses a weak
+  host key or weak algorithms (`ssh.legacy_algorithms`) prints a yellow warning in the terminal.
+
 ### Changed
 - The README screenshots are made again, in color and with what is new up to 1.2.0 (color labels,
   marked hosts, split panes, the External programs settings), and the README has a gallery of all

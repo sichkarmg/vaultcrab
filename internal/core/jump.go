@@ -752,6 +752,49 @@ func (s *Service) askHostKey(mode connect.HostKeyMode) func(context.Context, con
 	}
 }
 
+// askWeakKey asks the user about an insecure host key (a short RSA key of
+// an old device), unless ssh.weak_host_keys has it already; "Accept and
+// remember" adds it there.
+func (s *Service) askWeakKey(ctx context.Context, q connect.HostKeyQuestion) (connect.HostKeyAnswer, error) {
+	entry := q.Host + " " + q.Fingerprint
+	if slices.Contains(s.Config().SSH.WeakHostKeys, entry) {
+		connect.TraceOf(ctx).Add("accepted in ssh.weak_host_keys")
+		return connect.HostKeyOnce, nil
+	}
+	name := q.Name
+	if name != q.Host {
+		name += " (" + q.Host + ")"
+	}
+	r, err := s.ask(ctx, &Prompt{Kind: PromptHostKey, Title: "Insecure host key", HostKey: q,
+		Text: fmt.Sprintf("%s has an insecure %s host key.\n%s key %s", name, q.Weak, q.KeyType, q.Fingerprint),
+		Warning: "A key this short can be broken: the connection could be read or the server\nimpersonated. Accept it only for an old device you trust, on a network you trust.\n" +
+			"\"Accept and remember\" adds it to ssh.weak_host_keys; every connection warns."})
+	if err != nil {
+		return connect.HostKeyReject, err
+	}
+	if r.answer == connect.HostKeyForever {
+		if err := s.addWeakHostKey(entry); err != nil {
+			connect.TraceOf(ctx).Add("ssh.weak_host_keys not saved: %v", err)
+		}
+	}
+	return r.answer, nil
+}
+
+// addWeakHostKey adds entry to ssh.weak_host_keys in the config file.
+func (s *Service) addWeakHostKey(entry string) error {
+	cfg := s.Config()
+	if cfg.Path == "" {
+		return errors.New("no config file")
+	}
+	if slices.Contains(cfg.SSH.WeakHostKeys, entry) {
+		return nil
+	}
+	if err := config.SetWeakHostKeys(cfg.Path, append(slices.Clone(cfg.SSH.WeakHostKeys), entry)); err != nil {
+		return err
+	}
+	return s.ReloadConfig()
+}
+
 // sshAddr returns host:port of an SSH host (port 22 by default).
 func sshAddr(h model.Host) string {
 	return (jump.Target{Host: h.Addr, Port: h.Port}).Addr(22)

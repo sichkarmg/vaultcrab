@@ -222,6 +222,10 @@ type SSH struct {
 	// LegacyAlgorithms allows weak algorithms as a last resort (old network
 	// devices, e.g. MikroTik RouterOS 6).
 	LegacyAlgorithms bool `yaml:"legacy_algorithms"`
+	// WeakHostKeys are the insecure host keys (RSA under 1024 bits, old
+	// devices) accepted without asking, as "host:port SHA256:fingerprint".
+	// Any other one is asked about at every connection.
+	WeakHostKeys []string `yaml:"weak_host_keys"`
 	// Debug records every connection attempt step by step (like ssh -vvv)
 	// and shows the steps in the pane when the connection fails.
 	Debug bool `yaml:"debug"`

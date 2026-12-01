@@ -41,6 +41,9 @@ type HostKeyQuestion struct {
 	Host        string // host:port as connected
 	KeyType     string
 	Fingerprint string // SHA256:...
+	// Weak says why the key is insecure ("768-bit RSA"); "" for a new key
+	// that is not weak.
+	Weak string
 }
 
 // HostKeyPolicy checks the host key of one hop.
@@ -49,6 +52,11 @@ type HostKeyPolicy struct {
 	Mode HostKeyMode
 	// Ask is called for a new key in HostKeyAsk mode (nil: refused).
 	Ask func(ctx context.Context, q HostKeyQuestion) (HostKeyAnswer, error)
+	// Weak is asked about a host key too weak to be trusted (Weak in the
+	// question), known or not, in every mode: HostKeyOnce or HostKeyForever
+	// accept it (and a new key is then remembered or not as answered). nil:
+	// SSHOptions.WeakKey, if that is nil too the key is refused.
+	Weak func(ctx context.Context, q HostKeyQuestion) (HostKeyAnswer, error)
 	// Role and Name describe the hop in the question.
 	Role, Name string
 }
@@ -78,7 +86,11 @@ func (p HostKeyPolicy) callback(ctx context.Context, pause func(bool)) ssh.HostK
 		case err != nil:
 			tracef(ctx, "host key check failed: %v", err)
 			return err
-		case known:
+		}
+		if weak := weakHostKey(key); weak != "" {
+			return p.checkWeak(ctx, pause, hostname, key, weak, known)
+		}
+		if known {
 			tracef(ctx, "host key found in %s", p.File)
 			return nil
 		}
@@ -109,6 +121,42 @@ func (p HostKeyPolicy) callback(ctx context.Context, pause func(bool)) ssh.HostK
 		}
 		return p.remember(hostname, key)
 	}
+}
+
+// checkWeak asks the user about the weak host key of hostname (known: it
+// is in known_hosts already).
+func (p HostKeyPolicy) checkWeak(ctx context.Context, pause func(bool), hostname string, key ssh.PublicKey, weak string, known bool) error {
+	fp := ssh.FingerprintSHA256(key)
+	tracef(ctx, "the host key is insecure: %s (shorter than %d bits)", weak, MinRSABits)
+	if p.Weak == nil {
+		return &WeakHostKeyError{Host: hostname, Fingerprint: fp, Weak: weak, Reason: "nobody to ask"}
+	}
+	if pause != nil {
+		pause(true)
+		defer pause(false)
+	}
+	name := p.Name
+	if name == "" {
+		name = hostname
+	}
+	ans, err := p.Weak(ctx, HostKeyQuestion{Role: p.Role, Name: name, Host: hostname, KeyType: key.Type(), Fingerprint: fp, Weak: weak})
+	if err != nil {
+		return &WeakHostKeyError{Host: hostname, Fingerprint: fp, Weak: weak, Reason: err.Error()}
+	}
+	tracef(ctx, "insecure host key answer: %s", [...]string{"reject", "accept once", "accept and remember"}[ans])
+	switch {
+	case ans == HostKeyReject:
+		return &WeakHostKeyError{Host: hostname, Fingerprint: fp, Weak: weak}
+	case known:
+	case p.Mode == HostKeyStrict:
+		return &UnknownHostError{Host: hostname, Fingerprint: fp}
+	case ans == HostKeyForever:
+		if err := p.remember(hostname, key); err != nil {
+			return err
+		}
+	}
+	warnf(ctx, "%s: %s host key %s", hostname, weak, fp)
+	return nil
 }
 
 // lookup reports whether key is the one remembered for hostname; a

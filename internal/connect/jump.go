@@ -228,7 +228,7 @@ func DialVia(ctx context.Context, via Dialer, jumpName string, target Hop, cols,
 	if err != nil {
 		return nil, hopFail(ctx, true, jumpName, target, err)
 	}
-	c, err := startShell(tc, o.Term, cols, rows)
+	c, err := startShell(ctx, tc, o.Term, cols, rows)
 	if err != nil {
 		tc.Close()
 		return nil, hopFail(ctx, true, jumpName, target, err)

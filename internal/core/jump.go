@@ -753,12 +753,14 @@ func (s *Service) askHostKey(mode connect.HostKeyMode) func(context.Context, con
 }
 
 // askWeakKey asks the user about an insecure host key (a short RSA key of
-// an old device), unless ssh.weak_host_keys has it already; "Accept and
-// remember" adds it there.
+// an old device), unless the file weak_host_keys next to known_hosts has it
+// already; "Accept and remember" adds it there. (Not in config.yaml: an
+// older Vaultcrab refuses a config with a key it does not know.)
 func (s *Service) askWeakKey(ctx context.Context, q connect.HostKeyQuestion) (connect.HostKeyAnswer, error) {
 	entry := q.Host + " " + q.Fingerprint
-	if slices.Contains(s.Config().SSH.WeakHostKeys, entry) {
-		connect.TraceOf(ctx).Add("accepted in ssh.weak_host_keys")
+	file := s.weakKeysFile()
+	if slices.Contains(readWeakKeys(file), entry) {
+		connect.TraceOf(ctx).Add("accepted in %s", file)
 		return connect.HostKeyOnce, nil
 	}
 	name := q.Name
@@ -768,31 +770,75 @@ func (s *Service) askWeakKey(ctx context.Context, q connect.HostKeyQuestion) (co
 	r, err := s.ask(ctx, &Prompt{Kind: PromptHostKey, Title: "Insecure host key", HostKey: q,
 		Text: fmt.Sprintf("%s has an insecure %s host key.\n%s key %s", name, q.Weak, q.KeyType, q.Fingerprint),
 		Warning: "A key this short can be broken: the connection could be read or the server\nimpersonated. Accept it only for an old device you trust, on a network you trust.\n" +
-			"\"Accept and remember\" adds it to ssh.weak_host_keys; every connection warns."})
+			"\"Accept and remember\" adds it to the file weak_host_keys; every connection warns."})
 	if err != nil {
 		return connect.HostKeyReject, err
 	}
 	if r.answer == connect.HostKeyForever {
-		if err := s.addWeakHostKey(entry); err != nil {
-			connect.TraceOf(ctx).Add("ssh.weak_host_keys not saved: %v", err)
+		if err := addWeakKey(file, entry); err != nil {
+			connect.TraceOf(ctx).Add("%s not saved: %v", file, err)
 		}
 	}
 	return r.answer, nil
 }
 
-// addWeakHostKey adds entry to ssh.weak_host_keys in the config file.
-func (s *Service) addWeakHostKey(entry string) error {
-	cfg := s.Config()
-	if cfg.Path == "" {
-		return errors.New("no config file")
+// weakKeysFile is the file of the accepted insecure host keys, next to
+// known_hosts ("" without one).
+func (s *Service) weakKeysFile() string {
+	if s.opts.SSH.KnownHosts == "" {
+		return ""
 	}
-	if slices.Contains(cfg.SSH.WeakHostKeys, entry) {
+	return filepath.Join(filepath.Dir(s.opts.SSH.KnownHosts), "weak_host_keys")
+}
+
+// readWeakKeys returns the entries ("host:port SHA256:fingerprint") of the
+// file; # starts a comment.
+func readWeakKeys(file string) []string {
+	if file == "" {
 		return nil
 	}
-	if err := config.SetWeakHostKeys(cfg.Path, append(slices.Clone(cfg.SSH.WeakHostKeys), entry)); err != nil {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			out = append(out, strings.Join(strings.Fields(l), " "))
+		}
+	}
+	return out
+}
+
+var weakMu sync.Mutex
+
+// addWeakKey appends entry to the file.
+func addWeakKey(file, entry string) error {
+	if file == "" {
+		return errors.New("no known_hosts file")
+	}
+	weakMu.Lock()
+	defer weakMu.Unlock()
+	if slices.Contains(readWeakKeys(file), entry) {
+		return nil
+	}
+	_, statErr := os.Stat(file)
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return err
 	}
-	return s.ReloadConfig()
+	f, err := os.OpenFile(file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	if os.IsNotExist(statErr) {
+		fmt.Fprintln(f, "# Insecure host keys (RSA under 1024 bits) accepted by Vaultcrab without asking:")
+		fmt.Fprintln(f, "# host:port SHA256:fingerprint. Delete a line to be asked again.")
+	}
+	_, err = fmt.Fprintln(f, entry)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }
 
 // sshAddr returns host:port of an SSH host (port 22 by default).

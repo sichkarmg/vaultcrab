@@ -150,10 +150,9 @@ ssh:
   keepalive: 15s           # sent as a channel request (works with MikroTik RouterOS too)
   legacy_algorithms: true  # also offer weak algorithms (dh-group1-sha1, CBC, ssh-dss) as a last resort,
                            # for old devices like MikroTik RouterOS 6; false = modern algorithms only
-  weak_host_keys: []       # insecure host keys (RSA under 1024 bits: UPS/PDU cards, old switches)
-                           # accepted without asking, as "host:port SHA256:fingerprint". Any other one
-                           # opens the "Insecure host key" dialog; "Accept and remember" adds it here.
-                           # Every connection with a weak key or weak algorithms prints a warning.
+                           # Insecure host keys (RSA under 1024 bits: UPS/PDU cards, old switches) open
+                           # the "Insecure host key" dialog; "Accept and remember" writes them to the file
+                           # weak_host_keys next to known_hosts ("host:port SHA256:fingerprint" lines).
   debug: true              # connection debug (like ssh -vvv): a failed connection shows its steps in the
                            # pane (DNS, TCP, versions, host key, authentication, jump channel); y or
                            # [Copy debug] in the status bar copies them. No secrets in it.

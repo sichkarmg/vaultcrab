@@ -48,7 +48,7 @@ func (e *WeakHostKeyError) Error() string {
 	if e.Reason != "" {
 		why = "refused: " + e.Reason
 	}
-	return fmt.Sprintf("host key of %s is an insecure %s key (%s), %s; to connect anyway accept it in the dialog or add %q to ssh.weak_host_keys",
+	return fmt.Sprintf("host key of %s is an insecure %s key (%s), %s; to connect anyway accept it in the dialog or add the line %q to the file weak_host_keys next to known_hosts",
 		e.Host, e.Weak, e.Fingerprint, why, e.Host+" "+e.Fingerprint)
 }
 

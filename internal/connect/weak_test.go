@@ -54,7 +54,7 @@ func TestWeakHostKey(t *testing.T) {
 	sec := secret.New([]byte("pw"))
 	_, err := DialSSH(context.Background(), srv.host("u"), &sec, 80, 24, SSHOptions{KnownHosts: kh, Legacy: true})
 	var we *WeakHostKeyError
-	if !errors.As(err, &we) || we.Weak != "768-bit RSA" || !strings.Contains(err.Error(), "ssh.weak_host_keys") {
+	if !errors.As(err, &we) || we.Weak != "768-bit RSA" || !strings.Contains(err.Error(), "weak_host_keys") {
 		t.Fatalf("err %v", err)
 	}
 
@@ -112,5 +112,32 @@ func TestNoWarnings(t *testing.T) {
 	c.Close()
 	if len(c.Warnings()) != 0 {
 		t.Errorf("warnings %q", c.Warnings())
+	}
+}
+
+// A connection that drops after the shell started records why in the trace
+// of its attempt.
+func TestDropTrace(t *testing.T) {
+	srv := newTestServer(t, nil)
+	tr := NewTrace()
+	sec := secret.New([]byte("pw"))
+	c, err := DialSSH(WithTrace(context.Background(), tr), srv.host("u"), &sec, 80, 24, SSHOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	readUntil(t, c, "welcome")
+	if err := c.Resize(100, 30); err != nil {
+		t.Fatal(err)
+	}
+	c.Write([]byte("drop"))
+	<-c.Done()
+	if c.Err() == nil || c.Err().Error() != "connection lost" {
+		t.Fatalf("err %v", c.Err())
+	}
+	txt := tr.String()
+	for _, want := range []string{"first output from the server", "window-change 100x30 sent", "session channel closed", "bytes of output"} {
+		if !strings.Contains(txt, want) {
+			t.Errorf("trace lacks %q:\n%s", want, txt)
+		}
 	}
 }

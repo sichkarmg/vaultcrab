@@ -40,6 +40,9 @@ type SSHOptions struct {
 	// devices such as MikroTik RouterOS 6. They are chosen only when the
 	// server supports nothing better.
 	Legacy bool
+	// WeakKey is asked about a host key too weak to be trusted (see
+	// HostKeyPolicy.Weak); nil refuses such keys.
+	WeakKey func(ctx context.Context, q HostKeyQuestion) (HostKeyAnswer, error)
 }
 
 // ErrAuthFailed: the server refused the login or the password (or key).
@@ -81,6 +84,8 @@ type Conn struct {
 	once sync.Once
 	done chan struct{}
 	err  error
+
+	warnings []string // security warnings (Warnings)
 }
 
 var khMu sync.Mutex // serializes known_hosts updates within the process
@@ -90,6 +95,7 @@ var khMu sync.Mutex // serializes known_hosts updates within the process
 // should wipe it.
 func DialSSH(ctx context.Context, h model.Host, sec *secret.Secret, cols, rows int, o SSHOptions) (*Conn, error) {
 	o = o.withDefaults()
+	ctx, warns := withWarnings(ctx)
 	client, err := dialClient(ctx, h, sec, o)
 	if err != nil {
 		return nil, err
@@ -100,6 +106,7 @@ func DialSSH(ctx context.Context, h model.Host, sec *secret.Secret, cols, rows i
 		client.Close()
 		return nil, err
 	}
+	c.warnings = warns.get()
 	tracef(ctx, "PTY %s %dx%d, shell started", o.Term, cols, rows)
 	if o.Keepalive > 0 {
 		go c.keepalive(o.Keepalive)
@@ -141,7 +148,7 @@ func dialClient(ctx context.Context, h model.Host, sec *secret.Secret, o SSHOpti
 	if err := knockAt(ctx, hostAddr(h), seq); err != nil {
 		return nil, err
 	}
-	c, _, err := dialHop(ctx, hostAddr(h), h.User, auth, HostKeyPolicy{File: o.KnownHosts, Mode: mode}, o, nil)
+	c, _, err := dialHop(ctx, hostAddr(h), h.User, auth, HostKeyPolicy{File: o.KnownHosts, Mode: mode, Name: h.Name}, o, nil)
 	if err != nil {
 		var he *hopErr
 		if errors.As(err, &he) {
@@ -268,6 +275,9 @@ func dialHop(ctx context.Context, addr, user string, auth []ssh.AuthMethod, hk H
 			timer.Reset(o.Handshake)
 		}
 	}
+	if hk.Weak == nil {
+		hk.Weak = o.WeakKey
+	}
 	cfg.HostKeyCallback = hk.callback(ctx, pause)
 	cc, chans, reqs, err := ssh.NewClientConn(conn, addr, cfg)
 	timer.Stop()
@@ -278,10 +288,11 @@ func dialHop(ctx context.Context, addr, user string, auth []ssh.AuthMethod, hk H
 		var hkErr *HostKeyError
 		var unk *UnknownHostError
 		var rej *HostKeyRejectedError
+		var weak *WeakHostKeyError
 		switch {
 		case ctx.Err() != nil:
 			return nil, nil, ctx.Err()
-		case errors.As(err, &hkErr), errors.As(err, &unk), errors.As(err, &rej):
+		case errors.As(err, &hkErr), errors.As(err, &unk), errors.As(err, &rej), errors.As(err, &weak):
 			return nil, nil, &hopErr{StageHostKey, unwrapHostKey(err)}
 		case timedOut.Load():
 			return nil, nil, &hopErr{StageHandshake, fmt.Errorf("ssh handshake timed out after %s (ssh.handshake_timeout)", o.Handshake)}
@@ -291,6 +302,7 @@ func dialHop(ctx context.Context, addr, user string, auth []ssh.AuthMethod, hk H
 		return nil, nil, &hopErr{StageHandshake, err}
 	}
 	tracef(ctx, "authenticated as %q; server %s", user, cc.ServerVersion())
+	warnWeakAlgorithms(ctx, addr, cc)
 	return ssh.NewClient(cc, chans, reqs), conn, nil
 }
 
@@ -300,6 +312,7 @@ func unwrapHostKey(err error) error {
 	var hkErr *HostKeyError
 	var unk *UnknownHostError
 	var rej *HostKeyRejectedError
+	var weak *WeakHostKeyError
 	switch {
 	case errors.As(err, &hkErr):
 		return hkErr
@@ -307,6 +320,8 @@ func unwrapHostKey(err error) error {
 		return unk
 	case errors.As(err, &rej):
 		return rej
+	case errors.As(err, &weak):
+		return weak
 	}
 	return err
 }

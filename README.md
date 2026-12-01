@@ -69,7 +69,10 @@ The light themes (`gruvbox-light`, `solarized-light`, `catppuccin-latte`) are sh
   line or with CRLF): parsed in memory, no temporary files, no ssh-agent.
 - **Built-in SSH** (`golang.org/x/crypto/ssh`): password, keyboard-interactive, keys; own
   `known_hosts` with trust on first use; keepalives; legacy algorithms as a last resort for old
-  devices (e.g. MikroTik RouterOS 6).
+  devices (e.g. MikroTik RouterOS 6). Very old devices (UPS and PDU cards, old switches) with an
+  insecure host key, such as 768-bit RSA, connect after you accept the key in a warning dialog
+  (once, or remembered in `ssh.weak_host_keys`); every connection that uses a weak key or weak
+  algorithms prints a yellow warning in the terminal.
 - **Wrong password?** When the server refuses the login and password of the item (or the item has
   none), a dialog asks for them and connects; after that works, Vaultcrab offers to save the new
   login and password to the item.
@@ -571,6 +574,11 @@ VNC password modes (`external.vnc.password`):
   is closed; after Vaultcrab exits it opens nothing.
 - Host keys are checked against Vaultcrab's own `known_hosts`; a changed key is refused.
   `ssh.strict_host_keys: true` refuses unknown hosts too.
+- RSA host keys under 1024 bits are refused unless you accept each one (by host and fingerprint) in
+  the "Insecure host key" dialog or in `ssh.weak_host_keys`. Go refuses such keys altogether; the
+  binary turns that check off (`godebug rsa1024min=0`) and Vaultcrab checks the host key itself. The
+  same setting lets an RSA client key that short (from your vault) be used too; the binary has no
+  other TLS or RSA code (the vault is reached through `bw`).
 - Copied text goes to the clipboard (that is the point of copying); the system clipboard is cleared
   30 s after copying a password.
 

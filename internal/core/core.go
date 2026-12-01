@@ -234,6 +234,9 @@ func New(o Options) *Service {
 		o.RetryInterval = 15 * time.Second
 	}
 	s := &Service{opts: o, events: make(chan struct{}, 1)}
+	if s.opts.SSH.WeakKey == nil {
+		s.opts.SSH.WeakKey = s.askWeakKey
+	}
 	s.vaults = []*vaultConn{newVaultConn(s, VaultOptions{Name: o.VaultName, Server: o.VaultServer,
 		Connect: o.Connect, Login: o.Login, Cache: o.Cache})}
 	for _, vo := range o.Vaults {

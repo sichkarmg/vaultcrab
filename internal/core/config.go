@@ -226,6 +226,7 @@ func restartNeeded(old, cur config.Config) []string {
 		c.UI.RestoreTabs, c.UI.RestoreView = false, false
 		c.UI.FolderColors, c.UI.TagColors = nil, nil // read at every redraw
 		c.UI.Theme = ""
+		c.SSH.WeakHostKeys = nil // read at every connection
 		c.Terminal.ConfirmPaste = false
 		c.Log = config.Log{}
 		c.Unlock = config.Unlock{}

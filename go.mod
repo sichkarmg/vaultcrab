@@ -2,6 +2,10 @@ module github.com/sichkarmg/vaultcrab
 
 go 1.26.0
 
+// Old devices have RSA host keys under 1024 bits; Vaultcrab checks host keys
+// itself and asks the user before using such a key (internal/connect/weak.go).
+godebug rsa1024min=0
+
 require (
 	github.com/atotto/clipboard v0.1.4
 	github.com/charmbracelet/bubbles v1.0.0

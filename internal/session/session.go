@@ -288,6 +288,11 @@ func (s *Session) run(ctx context.Context) {
 	s.remote = r
 	s.state, s.err, s.since = Connected, nil, time.Now()
 	s.mu.Unlock()
+	if wr, ok := r.(interface{ Warnings() []string }); ok {
+		for _, w := range wr.Warnings() {
+			s.Term.WriteString("\r\n\x1b[0;1;33m[vaultcrab] warning: insecure connection: " + w + "\x1b[0m\r\n")
+		}
+	}
 	s.Term.SetSink(r)
 	// The terminal may have been resized while connecting.
 	if c2, r2 := s.Term.Size(); c2 != cols || r2 != rows {

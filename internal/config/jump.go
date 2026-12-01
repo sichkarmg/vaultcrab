@@ -155,18 +155,6 @@ func SaveJumpTemplates(path string, ts []JumpTemplate) error {
 	})
 }
 
-// SetWeakHostKeys writes ssh.weak_host_keys (the insecure host keys accepted
-// without asking) to the config file at path.
-func SetWeakHostKeys(path string, keys []string) error {
-	return editConfig(path, func(root *yaml.Node) {
-		seq := &yaml.Node{Kind: yaml.SequenceNode}
-		for _, k := range keys {
-			seq.Content = append(seq.Content, scalar(k))
-		}
-		setPath(root, []string{"ssh", "weak_host_keys"}, seq)
-	})
-}
-
 // SetJumpHistory writes jump.history (whether the connections through jump
 // hosts are remembered) to the config file at path.
 func SetJumpHistory(path string, on bool) error {

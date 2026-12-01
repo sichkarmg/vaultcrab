@@ -325,6 +325,10 @@ func (s *Session) run(ctx context.Context) {
 	clean := cause == nil
 	if clean {
 		cause = errors.New("session ended")
+	} else if tr != nil && s.Host.Scheme != model.Local {
+		tr.Add("disconnected: %v", cause)
+		s.setDebug(tr)
+		s.writeDebug(ctx, tr)
 	}
 	switch {
 	case s.Host.Scheme == model.Local && clean:

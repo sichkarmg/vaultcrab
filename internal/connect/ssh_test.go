@@ -127,6 +127,10 @@ func (s *testServer) serve(c net.Conn, cfg *ssh.ServerConfig) {
 							if err != nil {
 								return
 							}
+							if strings.Contains(string(buf[:n]), "drop") { // like an old device: no exit status
+								ch.Close()
+								return
+							}
 							if strings.Contains(string(buf[:n]), "exit") {
 								ch.SendRequest("exit-status", false, []byte{0, 0, 0, 3})
 								ch.Close()

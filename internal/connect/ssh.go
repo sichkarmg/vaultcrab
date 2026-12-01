@@ -86,7 +86,16 @@ type Conn struct {
 	err  error
 
 	warnings []string // security warnings (Warnings)
+
+	// After the shell started, the trace of the attempt (nil without
+	// ssh.debug) records what ends the connection: shown when it drops.
+	tr       *Trace
+	started  time.Time
+	received atomic.Int64
+	resizes  atomic.Int32
 }
+
+func (c *Conn) since() string { return time.Since(c.started).Round(time.Millisecond).String() }
 
 var khMu sync.Mutex // serializes known_hosts updates within the process
 
@@ -100,7 +109,7 @@ func DialSSH(ctx context.Context, h model.Host, sec *secret.Secret, cols, rows i
 	if err != nil {
 		return nil, err
 	}
-	c, err := startShell(client, o.Term, cols, rows)
+	c, err := startShell(ctx, client, o.Term, cols, rows)
 	if err != nil {
 		tracef(ctx, "shell: %v", err)
 		client.Close()
@@ -360,7 +369,7 @@ func (t *Tunnel) Dial(ctx context.Context, addr string) (net.Conn, error) {
 // Close ends the SSH connection and every connection through it.
 func (t *Tunnel) Close() error { return t.client.Close() }
 
-func startShell(client *ssh.Client, termName string, cols, rows int) (*Conn, error) {
+func startShell(ctx context.Context, client *ssh.Client, termName string, cols, rows int) (*Conn, error) {
 	sess, err := client.NewSession()
 	if err != nil {
 		return nil, err
@@ -385,9 +394,15 @@ func startShell(client *ssh.Client, termName string, cols, rows int) (*Conn, err
 		sess.Close()
 		return nil, fmt.Errorf("start shell: %w", err)
 	}
-	c := &Conn{client: client, sess: sess, stdin: stdin, stdout: stdout, done: make(chan struct{})}
+	c := &Conn{client: client, sess: sess, stdin: stdin, stdout: stdout, done: make(chan struct{}),
+		tr: TraceOf(ctx), started: time.Now()}
+	go func() {
+		err := client.Wait()
+		c.tr.Add("SSH connection closed %s after the shell started: %v", c.since(), err)
+	}()
 	go func() {
 		err := sess.Wait()
+		c.tr.Add("session channel closed %s after the shell started (%d bytes of output): %v", c.since(), c.received.Load(), err)
 		var exitErr *ssh.ExitError
 		var missing *ssh.ExitMissingError
 		switch {
@@ -434,6 +449,7 @@ func (c *Conn) keepalive(every time.Duration) {
 			select {
 			case err := <-res:
 				if err != nil {
+					c.tr.Add("keepalive failed %s after the shell started: %v", c.since(), err)
 					// The channel also fails when the shell has just exited:
 					// let that (clean) ending win.
 					select {
@@ -454,14 +470,24 @@ func (c *Conn) keepalive(every time.Duration) {
 }
 
 // Read reads shell output.
-func (c *Conn) Read(p []byte) (int, error) { return c.stdout.Read(p) }
+func (c *Conn) Read(p []byte) (int, error) {
+	n, err := c.stdout.Read(p)
+	if n > 0 && c.received.Add(int64(n)) == int64(n) {
+		c.tr.Add("first output from the server %s after the shell started", c.since())
+	}
+	return n, err
+}
 
 // Write sends input to the shell.
 func (c *Conn) Write(p []byte) (int, error) { return c.stdin.Write(p) }
 
 // Resize changes the PTY size.
 func (c *Conn) Resize(cols, rows int) error {
-	return c.sess.WindowChange(max(rows, 1), max(cols, 1))
+	err := c.sess.WindowChange(max(rows, 1), max(cols, 1))
+	if c.resizes.Add(1) <= 5 {
+		c.tr.Add("window-change %dx%d sent %s after the shell started: %v", cols, rows, c.since(), err)
+	}
+	return err
 }
 
 // Done is closed when the connection ends; Err then reports why (nil = clean exit).

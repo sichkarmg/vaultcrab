@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A server that closes the session right after the login without any output (APC network cards do
   this when their own check of the login or the password fails, or when all their sessions are in
   use) is reported as such instead of "connection lost".
+- APC network cards (cryptlib) no longer drop the session 15 s after the login: their SSH server
+  disconnects on a keepalive request, so Vaultcrab sends none to cryptlib servers (the debug says
+  "SSH keepalive off"); TCP keepalive still notices a dead connection.
 
 ### Changed
 - The README screenshots are made again, in color and with what is new up to 1.2.0 (color labels,

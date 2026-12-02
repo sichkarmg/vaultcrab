@@ -364,6 +364,28 @@ func TestKeepaliveIsChannelRequest(t *testing.T) {
 	}
 }
 
+// The old cryptlib of APC network cards drops the connection on a
+// keepalive request: none is sent to a cryptlib server.
+func TestNoKeepaliveForCryptlib(t *testing.T) {
+	_, priv, _ := ed25519.GenerateKey(rand.Reader)
+	hk, _ := ssh.NewSignerFromKey(priv)
+	srv := startTestServerCfg(t, hk, nil, func(c *ssh.ServerConfig) { c.ServerVersion = "SSH-2.0-cryptlib" })
+	tr := NewTrace()
+	sec := secret.New([]byte("pw"))
+	c, err := DialSSH(WithTrace(context.Background(), tr), srv.host("u"), &sec, 80, 24, SSHOptions{Keepalive: 30 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	time.Sleep(200 * time.Millisecond)
+	for _, r := range srv.requests() {
+		t.Errorf("unexpected request %s", r)
+	}
+	if !strings.Contains(tr.String(), "SSH keepalive off: SSH-2.0-cryptlib") {
+		t.Errorf("trace:\n%s", tr)
+	}
+}
+
 // Old devices (RouterOS 6, old embedded sshd) offer only weak algorithms.
 func TestLegacyAlgorithms(t *testing.T) {
 	rk, err := rsa.GenerateKey(rand.Reader, 2048)

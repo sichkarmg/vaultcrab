@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 ### Added
 - Very old devices with an insecure host key (RSA under 1024 bits, e.g. UPS and PDU network cards
   with `SSH-2.0-cryptlib`) can be connected to: instead of the error "crypto/rsa: 768-bit keys are
@@ -326,7 +328,8 @@ options change only in a new major version.
   item editing, scripts, widgets, local shell, settings inside the program.
 - On the first start, offer to copy the config directory of the project's former name.
 
-[Unreleased]: https://github.com/sichkarmg/vaultcrab/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/sichkarmg/vaultcrab/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sichkarmg/vaultcrab/compare/v0.9.0...v1.0.0

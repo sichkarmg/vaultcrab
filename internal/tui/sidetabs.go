@@ -9,8 +9,8 @@ import (
 )
 
 // Tabs at the left or right (ui.tabs_position: left | right): a column of
-// tabs, one per row, with the buttons (sessions, tunnels, log, settings,
-// quit) in its last row, separated from the tab body by a line; the status
+// tabs, one per row, below the buttons (sessions, tunnels, log, settings,
+// quit) in its first row, separated from the tab body by a line; the status
 // bar stays at the bottom across the window. A window too narrow or low for
 // the column shows the tabs at the top.
 
@@ -52,7 +52,7 @@ type sideRow struct {
 
 // sideRows returns the entries of the tab column and the rows shown: the
 // host list first, then the session tabs scrolled to keep the active one
-// visible (the last row has the buttons).
+// visible (the first row has the buttons).
 func (m *Model) sideRows() ([]barItem, []sideRow) {
 	items := m.barItems(max(m.sideWidth()-10, 0))
 	n := max(m.h-2, 1) // rows for entries
@@ -84,20 +84,20 @@ func (m *Model) sideColumn(h int) []string {
 	w := m.sideWidth()
 	items, rows := m.sideRows()
 	out := make([]string, h)
-	for y := range out {
-		if y < len(rows) && y < h-1 {
-			r := rows[y]
+	pad := strings.Repeat(" ", m.sideButtonsX()-m.sideX())
+	out[0] = padRight(ansi.Truncate(pad+m.barButtons(), w, ""), w)
+	for y := 1; y < h; y++ {
+		if i := y - 1; i < len(rows) {
+			r := rows[i]
 			out[y] = padRight(ansi.Truncate(strings.Repeat(" ", r.indent)+items[r.item].label, w, m.g.ell), w)
 			continue
 		}
 		out[y] = strings.Repeat(" ", w)
 	}
-	pad := strings.Repeat(" ", m.sideButtonsX()-m.sideX())
-	out[h-1] = padRight(ansi.Truncate(pad+m.barButtons(), w, ""), w)
 	return out
 }
 
-// sideButtonsX is the first column of the buttons in the last row of the
+// sideButtonsX is the first column of the buttons in the first row of the
 // tab column (right-aligned).
 func (m *Model) sideButtonsX() int {
 	return m.sideX() + max(0, m.sideWidth()-m.buttonsWidth())
@@ -122,10 +122,10 @@ func (m *Model) barItemAt(x, y int) (barItem, int, bool) {
 		return m.itemAt(x)
 	}
 	items, rows := m.sideRows()
-	if y < 0 || y >= len(rows) || y >= m.statusY()-1 {
+	if y < 1 || y > len(rows) || y >= m.statusY() {
 		return barItem{}, 0, false
 	}
-	r := rows[y]
+	r := rows[y-1]
 	x0 := m.sideX() + r.indent
 	if x < x0 || x >= x0+ansi.StringWidth(items[r.item].label) {
 		return barItem{}, 0, false
@@ -142,7 +142,7 @@ func (m *Model) barButtonAt(x, y int) string {
 		return m.buttonFrom(m.tabsWidth(), x)
 	}
 	x0 := m.sideButtonsX()
-	if y != m.statusY()-1 || x < x0 || x >= m.sideX()+m.sideWidth() {
+	if y != 0 || x < x0 || x >= m.sideX()+m.sideWidth() {
 		return ""
 	}
 	return m.buttonFrom(x0, x)

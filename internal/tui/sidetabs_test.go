@@ -13,13 +13,13 @@ import (
 	"github.com/sichkarmg/vaultcrab/internal/core"
 )
 
-// sideRowOf returns the row of the tab column that shows tab n.
+// sideRowOf returns the window row of the tab column that shows tab n.
 func sideRowOf(t *testing.T, m *Model, n int) int {
 	t.Helper()
 	items, rows := m.sideRows()
 	for y, r := range rows {
 		if items[r.item].tab == n {
-			return y
+			return y + 1 // below the buttons
 		}
 	}
 	t.Fatalf("tab %d not in the column", n)
@@ -27,7 +27,7 @@ func sideRowOf(t *testing.T, m *Model, n int) int {
 }
 
 // ui.tabs_position left / right: the tabs are a column beside the body, one
-// per row, the buttons in its last row; a click shows a tab, dragging it
+// per row, below the buttons in its first row; a click shows a tab, dragging it
 // up and down moves it, the buttons work.
 func TestSideTabs(t *testing.T) {
 	for _, pos := range []string{"left", "right"} {
@@ -54,11 +54,14 @@ func TestSideTabs(t *testing.T) {
 				}
 				return ansi.Cut(lines[y], 120-sw, 120)
 			}
-			if !strings.HasPrefix(col(0), " 0:Hosts") || !strings.Contains(col(1), "1:alpha") || !strings.Contains(col(3), "3:alpha") {
-				t.Fatalf("column %q %q %q", col(0), col(1), col(3))
+			if !strings.HasPrefix(col(1), " 0:Hosts") || !strings.Contains(col(2), "1:alpha") || !strings.Contains(col(4), "3:alpha") {
+				t.Fatalf("column %q %q %q", col(1), col(2), col(4))
 			}
-			if !strings.HasSuffix(strings.TrimRight(col(28), " "), "⊗") || !strings.Contains(col(28), "⚙") {
-				t.Fatalf("buttons %q", col(28))
+			if !strings.HasSuffix(strings.TrimRight(col(0), " "), "⊗") || !strings.Contains(col(0), "⚙") {
+				t.Fatalf("buttons %q", col(0))
+			}
+			if strings.TrimSpace(col(28)) != "" {
+				t.Fatalf("last row %q", col(28))
 			}
 			if !strings.Contains(lines[29], "Online") {
 				t.Fatalf("status bar %q", lines[29])
@@ -71,16 +74,17 @@ func TestSideTabs(t *testing.T) {
 			}
 			// drag tab 2 down over tab 3
 			a, b, c := m.tabs[0], m.tabs[1], m.tabs[2]
-			m.Update(tea.MouseMsg{X: x, Y: 3, Action: tea.MouseActionMotion, Button: tea.MouseButtonLeft})
-			m.Update(tea.MouseMsg{X: x, Y: 3, Action: tea.MouseActionRelease})
+			y3 := sideRowOf(t, m, 3)
+			m.Update(tea.MouseMsg{X: x, Y: y3, Action: tea.MouseActionMotion, Button: tea.MouseButtonLeft})
+			m.Update(tea.MouseMsg{X: x, Y: y3, Action: tea.MouseActionRelease})
 			if !slices.Equal(m.tabs, []*tab{a, c, b}) || m.curTab() != b {
 				t.Fatalf("drag: active %d", m.active)
 			}
 			// the settings button
 			bx := m.sideX() + sw - 1 - ansi.StringWidth(m.quitButton()) - 2
-			m.Update(tea.MouseMsg{X: bx, Y: 28, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+			m.Update(tea.MouseMsg{X: bx, Y: 0, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
 			if _, ok := m.modal.(*settingsModal); !ok {
-				t.Fatalf("settings not opened by %q at %d: %T", col(28), bx-m.sideX(), m.modal)
+				t.Fatalf("settings not opened by %q at %d: %T", col(0), bx-m.sideX(), m.modal)
 			}
 		})
 	}

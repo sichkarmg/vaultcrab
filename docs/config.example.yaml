@@ -31,6 +31,9 @@ ui:
   tab_width: 24            # longest tab title (6..120 columns); longer titles are cut with … (the pane count +N of a split tab stays)
   tab_fit: false           # true: no fixed tab width, the tabs share the width of the window (titles
                            # shorten evenly, down to the number and +N / the group of each tab)
+  zoom_margin: 5           # zoom (prefix z) shows the pane of a split tab as a window over the others
+                           # with this many columns free at the left and right (half as many rows at
+                           # the top and bottom); 0: the zoomed pane fills the tab
   tab_status: icon         # state of a tab's sessions: icon (before the number) | color (the number
                            # itself: green connected, yellow connecting, red broken, blue new output)
   tab_close_button: true   # ✕ on the active tab closes it (connected or not; asks if a session is live)

@@ -509,6 +509,19 @@ func (s *settingsModal) settings(m *Model) []setting {
 	for _, w := range tws {
 		twl = append(twl, strconv.Itoa(w))
 	}
+	zms := []int{0, 2, 5, 10}
+	if !slices.Contains(zms, a.ZoomMargin) {
+		zms = append(zms, a.ZoomMargin)
+		slices.Sort(zms)
+	}
+	var zml []string
+	for _, z := range zms {
+		if z == 0 {
+			zml = append(zml, "none (full size)")
+			continue
+		}
+		zml = append(zml, strconv.Itoa(z))
+	}
 	modes := []string{"auto", "unicode", "ascii"}
 	tabStatuses := []string{"icon", "color"}
 	tabsPositions := []string{"top", "bottom", "left", "right"}
@@ -537,6 +550,8 @@ func (s *settingsModal) settings(m *Model) []setting {
 			func(a *core.Appearance, i int) { a.ListWidth = widths[i] }},
 		{"Tab size", []string{"fixed (Tab width)", "fit the window"}, onOff(!a.TabFit),
 			func(a *core.Appearance, i int) { a.TabFit = i == 1 }},
+		{"Zoomed pane margin", zml, slices.Index(zms, a.ZoomMargin),
+			func(a *core.Appearance, i int) { a.ZoomMargin = zms[i] }},
 		{"Tab width", twl, slices.Index(tws, a.TabWidth),
 			func(a *core.Appearance, i int) { a.TabWidth = tws[i] }},
 		{"Tab status", tabStatuses, max(0, slices.Index(tabStatuses, a.TabStatus)),

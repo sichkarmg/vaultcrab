@@ -150,7 +150,11 @@ func DialJumpHost(ctx context.Context, jump Hop, o SSHOptions) (*JumpClient, err
 		_ = c.Wait()
 		j.finish()
 	}()
-	if o.Keepalive > 0 {
+	switch v := c.ServerVersion(); {
+	case o.Keepalive <= 0:
+	case noKeepalive(v):
+		tracef(ctx, "SSH keepalive off: %s drops the connection on keepalive requests", v)
+	default:
 		go j.keepalive(o.Keepalive)
 	}
 	return j, nil
@@ -235,9 +239,7 @@ func DialVia(ctx context.Context, via Dialer, jumpName string, target Hop, cols,
 	}
 	c.warnings = warns.get()
 	tracef(ctx, "PTY %s %dx%d, shell started on the target", o.Term, cols, rows)
-	if o.Keepalive > 0 {
-		go c.keepalive(o.Keepalive)
-	}
+	c.startKeepalive(ctx, o.Keepalive)
 	return c, nil
 }
 

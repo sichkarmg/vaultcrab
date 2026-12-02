@@ -129,9 +129,7 @@ func DialSSH(ctx context.Context, h model.Host, sec *secret.Secret, cols, rows i
 	}
 	c.warnings = warns.get()
 	tracef(ctx, "PTY %s %dx%d, shell started", o.Term, cols, rows)
-	if o.Keepalive > 0 {
-		go c.keepalive(o.Keepalive)
-	}
+	c.startKeepalive(ctx, o.Keepalive)
 	return c, nil
 }
 
@@ -440,6 +438,27 @@ func (c *Conn) finish(err error) {
 		}
 		close(c.done)
 	})
+}
+
+// noKeepalive reports whether the server (its SSH version string) drops
+// the connection on a keepalive request: the old cryptlib of APC network
+// management cards does, after which the session ends 15 s in.
+func noKeepalive(version []byte) bool {
+	return strings.Contains(strings.ToLower(string(version)), "cryptlib")
+}
+
+// startKeepalive starts the SSH keepalive of the shell unless the server
+// drops the connection on it (noKeepalive); TCP keepalives (net.Dialer)
+// still end a dead connection then, later.
+func (c *Conn) startKeepalive(ctx context.Context, every time.Duration) {
+	if every <= 0 {
+		return
+	}
+	if v := c.client.ServerVersion(); noKeepalive(v) {
+		tracef(ctx, "SSH keepalive off: %s drops the connection on keepalive requests", v)
+		return
+	}
+	go c.keepalive(every)
 }
 
 // keepalive probes the server periodically. The probe is a channel request

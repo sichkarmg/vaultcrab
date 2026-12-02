@@ -147,7 +147,8 @@ ssh:
   strict_host_keys: false  # true: refuse unknown hosts
   timeout: 15s             # TCP connect
   handshake_timeout: 60s   # key exchange + login (slow devices, e.g. MikroTik RouterOS 6, need more than 15s)
-  keepalive: 15s           # sent as a channel request (works with MikroTik RouterOS too)
+  keepalive: 15s           # sent as a channel request (works with MikroTik RouterOS too); not sent to
+                           # cryptlib servers (APC network cards), which disconnect on it
   legacy_algorithms: true  # also offer weak algorithms (dh-group1-sha1, CBC, ssh-dss) as a last resort,
                            # for old devices like MikroTik RouterOS 6; false = modern algorithms only
                            # Insecure host keys (RSA under 1024 bits: UPS/PDU cards, old switches) open

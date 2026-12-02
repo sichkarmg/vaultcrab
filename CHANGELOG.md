@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tabs can be moved with the mouse: drag a tab along the tab bar with the left button (a tab of a
   group moves the whole group). The new order is kept with the saved tabs.
 
+### Changed
+- Zoom (prefix `z`) shows the pane of a split tab as a framed window over the other panes, 5 columns
+  from the left and right edges and 3 rows from the top and bottom, with the session title on the
+  frame. `z` again or a click beside the window puts the pane back in its place. The margin is
+  `ui.zoom_margin` (Settings → Appearance → Zoomed pane margin); `0` fills the tab as before; a window
+  too small for the margin also zooms to the full size.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

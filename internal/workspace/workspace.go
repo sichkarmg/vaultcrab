@@ -19,10 +19,35 @@ type Tab struct {
 	panes   map[layout.PaneID]*session.Session
 	focused layout.PaneID
 	zoomed  bool
+	// margin is the space around a zoomed pane (columns, rows): the pane
+	// floats in a frame over the other panes; {0 0} fills the tab.
+	margin [2]int
+	float  layout.Rect // the frame of the floating zoomed pane (W 0 = none)
 
 	w, h int
 	geo  layout.Geometry
 }
+
+// Floating window limits: smaller tabs zoom to the full size.
+const (
+	minFloatW = 20
+	minFloatH = 6
+)
+
+// SetZoomMargin sets the space around a zoomed pane (columns, rows; 0 0:
+// the zoomed pane fills the tab).
+func (t *Tab) SetZoomMargin(cols, rows int) {
+	m := [2]int{max(cols, 0), max(rows, 0)}
+	if m == t.margin {
+		return
+	}
+	t.margin = m
+	t.relayout()
+}
+
+// Floating returns the frame of the zoomed pane when it floats over the
+// other panes (a zoom margin is set and the tab is large enough).
+func (t *Tab) Floating() (layout.Rect, bool) { return t.float, t.Zoomed() && t.float.W > 0 }
 
 // New creates a tab with one pane showing s.
 func New(s *session.Session) *Tab {
@@ -143,10 +168,17 @@ func (t *Tab) SetSize(w, h int) {
 func (t *Tab) Size() (int, int) { return t.w, t.h }
 
 func (t *Tab) relayout() {
-	if t.Zoomed() {
-		t.geo = layout.Geometry{Panes: map[layout.PaneID]layout.Rect{t.focused: {X: 0, Y: 0, W: t.w, H: t.h}}}
-	} else {
+	t.float = layout.Rect{}
+	fw, fh := t.w-2*t.margin[0], t.h-2*t.margin[1]
+	switch {
+	case !t.Zoomed():
 		t.geo = t.Layout.Rects(t.w, t.h)
+	case t.margin != [2]int{} && fw >= minFloatW && fh >= minFloatH:
+		// the other panes stay in place behind the floating one
+		t.geo = t.Layout.Rects(t.w, t.h)
+		t.float = layout.Rect{X: t.margin[0], Y: t.margin[1], W: fw, H: fh}
+	default:
+		t.geo = layout.Geometry{Panes: map[layout.PaneID]layout.Rect{t.focused: {X: 0, Y: 0, W: t.w, H: t.h}}}
 	}
 	for id, s := range t.panes {
 		if r, ok := t.TermRect(id); ok {
@@ -155,14 +187,23 @@ func (t *Tab) relayout() {
 	}
 }
 
-// Geometry returns the current geometry (only the focused pane when zoomed).
+// Geometry returns the current geometry (only the focused pane when zoomed
+// to the full size; all panes in place when it floats, see Floating).
 func (t *Tab) Geometry() layout.Geometry { return t.geo }
 
 // Headers reports whether panes show a title line.
-func (t *Tab) Headers() bool { return len(t.panes) > 1 && !t.Zoomed() }
+// The floating zoomed pane has a frame with its title instead.
+func (t *Tab) Headers() bool {
+	_, float := t.Floating()
+	return len(t.panes) > 1 && (!t.Zoomed() || float)
+}
 
 // TermRect returns the terminal area of a pane (pane minus its header).
+// The floating zoomed pane: its frame minus the border.
 func (t *Tab) TermRect(id layout.PaneID) (layout.Rect, bool) {
+	if f, ok := t.Floating(); ok && id == t.focused {
+		return layout.Rect{X: f.X + 1, Y: f.Y + 1, W: f.W - 2, H: f.H - 2}, true
+	}
 	r, ok := t.geo.Panes[id]
 	if !ok {
 		return r, false

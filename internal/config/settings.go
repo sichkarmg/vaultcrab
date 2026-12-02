@@ -32,6 +32,7 @@ type Appearance struct {
 	ListWidth    int    // 0 = automatic
 	TabWidth     int    // the longest tab title
 	TabFit       bool   // tabs share the width of the window (ui.tab_fit)
+	ZoomMargin   int    // ui.zoom_margin: the free columns around a zoomed pane
 	TabStatus    string // icon | color: how a tab shows the state of its sessions
 	// TabCloseButton, TabStatusClose, GroupTabs: ui.tab_close_button,
 	// ui.tab_status_close, ui.group_tabs
@@ -242,6 +243,7 @@ func (c *Config) Appearance() Appearance {
 		ListWidth:    c.UI.ListWidth,
 		TabWidth:     c.UI.TabWidth,
 		TabFit:       c.UI.TabFit,
+		ZoomMargin:   c.UI.ZoomMargin,
 		TabStatus:    c.UI.TabStatus,
 
 		TabCloseButton: c.UI.TabCloseButton,
@@ -319,6 +321,9 @@ func setAppearance(root *yaml.Node, old, a Appearance) {
 	}
 	if a.TabFit != old.TabFit {
 		setPath(root, []string{"ui", "tab_fit"}, boolean(a.TabFit))
+	}
+	if a.ZoomMargin != old.ZoomMargin {
+		setPath(root, []string{"ui", "zoom_margin"}, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!int", Value: strconv.Itoa(a.ZoomMargin)})
 	}
 	if a.TabStatus != old.TabStatus {
 		setPath(root, []string{"ui", "tab_status"}, str(a.TabStatus))

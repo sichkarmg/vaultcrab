@@ -140,8 +140,11 @@ type BW struct {
 // The width of the tab titles (ui.tab_width).
 const (
 	DefaultTabWidth = 24
-	MinTabWidth     = 6
-	MaxTabWidth     = 120
+	// DefaultZoomMargin, MaxZoomMargin: ui.zoom_margin.
+	DefaultZoomMargin = 5
+	MaxZoomMargin     = 40
+	MinTabWidth       = 6
+	MaxTabWidth       = 120
 )
 
 type UI struct {
@@ -154,8 +157,12 @@ type UI struct {
 	// TabFit sizes the tabs to the window instead of TabWidth: the titles
 	// shorten evenly as tabs are added, down to the number (and the pane
 	// count, the group) of each tab.
-	TabFit    bool   `yaml:"tab_fit"`
-	TabStatus string `yaml:"tab_status"` // session state in a tab: icon (before the number) | color (of the number)
+	TabFit bool `yaml:"tab_fit"`
+	// ZoomMargin: a zoomed pane of a split tab floats over the other panes
+	// with this many columns free at the left and right (half as many rows
+	// at the top and bottom); 0 = it fills the tab.
+	ZoomMargin int    `yaml:"zoom_margin"`
+	TabStatus  string `yaml:"tab_status"` // session state in a tab: icon (before the number) | color (of the number)
 	// TabCloseButton shows ✕ on the active tab (closes it, connected or not).
 	TabCloseButton bool `yaml:"tab_close_button"`
 	// TabStatusClose: a click on the state icon or number of a tab closes it
@@ -381,7 +388,7 @@ func Default() Config {
 	return Config{
 		BW: BW{Path: "bw", SyncInterval: 10 * time.Minute},
 		UI: UI{
-			TabsPosition: "top", Theme: "default", Accent: FromTheme, Selection: FromTheme, Mouse: true, Prefix: "ctrl+b", ListWidth: 0, TabWidth: DefaultTabWidth, TabStatus: "icon", TabCloseButton: true, GroupTabs: true, JumpTabsMenu: true, VNCTabsMenu: true, ShowTree: true, ShowNotes: true, RestoreTabs: true, RestoreView: true,
+			TabsPosition: "top", Theme: "default", Accent: FromTheme, Selection: FromTheme, Mouse: true, Prefix: "ctrl+b", ListWidth: 0, TabWidth: DefaultTabWidth, ZoomMargin: DefaultZoomMargin, TabStatus: "icon", TabCloseButton: true, GroupTabs: true, JumpTabsMenu: true, VNCTabsMenu: true, ShowTree: true, ShowNotes: true, RestoreTabs: true, RestoreView: true,
 			Keys: map[string]string{
 				ActNextTab: "n", ActPrevTab: "p", ActCloseTab: "&", ActCloneTab: "c", ActList: "l",
 				ActHistory: "[", ActSplitRight: "|", ActSplitDown: "-", ActClosePane: "x",
@@ -522,6 +529,9 @@ func (c *Config) finish() error {
 		c.UI.TabsPosition = "top"
 	default:
 		return fmt.Errorf("ui.tabs_position: %q (want top|bottom|left|right)", c.UI.TabsPosition)
+	}
+	if c.UI.ZoomMargin < 0 || c.UI.ZoomMargin > MaxZoomMargin {
+		return fmt.Errorf("ui.zoom_margin: %d (want 0..%d)", c.UI.ZoomMargin, MaxZoomMargin)
 	}
 	if c.UI.TabWidth == 0 {
 		c.UI.TabWidth = DefaultTabWidth

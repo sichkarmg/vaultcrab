@@ -202,6 +202,7 @@ func (t *tab) paneAction(m *Model, action string, msg tea.KeyMsg) tea.Cmd {
 		return m.openHost(t.focused().Host)
 	case core.ActZoom:
 		if t.ws.Len() > 1 {
+			t.ws.SetZoomMargin(m.zoomMargin())
 			t.ws.ToggleZoom()
 		}
 	case core.ActFocusLeft, core.ActFocusRight, core.ActFocusUp, core.ActFocusDown:
@@ -345,6 +346,17 @@ func (t *tab) mouse(m *Model, msg tea.MouseMsg, x0, y0 int) tea.Cmd {
 		return nil
 	}
 	hit := g.HitTest(x, y)
+	if f, ok := t.ws.Floating(); ok {
+		// the zoomed pane floats over the others: a click beside it puts
+		// it back in its place
+		if !f.Contains(x, y) {
+			if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
+				t.ws.ToggleZoom()
+			}
+			return nil
+		}
+		hit.Pane, hit.Border = t.ws.Focused(), nil
+	}
 	if hit.Border != nil {
 		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
 			t.drag = hit.Border
@@ -396,9 +408,13 @@ func (t *tab) view(m *Model, r rect) []string {
 	if t.rect != r {
 		t.resize(r)
 	}
+	if t.ws.Zoomed() {
+		t.ws.SetZoomMargin(m.zoomMargin()) // the setting may have changed
+	}
 	g := t.ws.Geometry()
 	focus := t.ws.Focused()
 	fr := g.Panes[focus]
+	float, floating := t.ws.Floating()
 
 	type seg struct {
 		lines []string // per row of r
@@ -406,7 +422,11 @@ func (t *tab) view(m *Model, r rect) []string {
 	}
 	var segs []seg
 	for id, pr := range g.Panes {
-		segs = append(segs, seg{r: pr, lines: t.paneLines(m, id, pr, id == focus)})
+		if floating && id == focus { // its place behind the floating window
+			segs = append(segs, seg{r: pr, lines: fitLines(nil, pr.W, pr.H)})
+			continue
+		}
+		segs = append(segs, seg{r: pr, lines: t.paneLines(m, id, pr, id == focus && !floating)})
 	}
 	for _, b := range g.Borders {
 		br := b.Rect
@@ -443,6 +463,9 @@ func (t *tab) view(m *Model, r rect) []string {
 			b.WriteString(s.lines[y-s.r.Y])
 		}
 		out[y] = b.String()
+	}
+	if floating {
+		out = overlay(out, t.floatLines(m, float), r.w, r.h)
 	}
 	return out
 }
@@ -495,6 +518,9 @@ func (m *Model) paneCloseButton() string { return " " + m.ascii("✕") + " " }
 // closeButtonAt reports whether (x, y) of the tab body is the close button
 // in the header of pane id.
 func (t *tab) closeButtonAt(m *Model, id core.PaneID, x, y int) bool {
+	if _, float := t.ws.Floating(); float && id == t.ws.Focused() {
+		return false // its frame has no close button
+	}
 	pr, ok := t.ws.Geometry().Panes[id]
 	bw := ansi.StringWidth(m.paneCloseButton())
 	return ok && t.ws.Headers() && pr.H > 1 && pr.W > bw+4 && y == pr.Y && x >= pr.X+pr.W-bw && x < pr.X+pr.W

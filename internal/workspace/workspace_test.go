@@ -108,3 +108,43 @@ func TestAggregatedState(t *testing.T) {
 		t.Error("broken pane affected its neighbour")
 	}
 }
+
+// A zoom margin makes the zoomed pane float in a frame; a tab too small
+// for it zooms to the full size; unzooming restores the layout.
+func TestFloatingZoom(t *testing.T) {
+	a := newSess("a", false)
+	tab := New(a)
+	tab.SetSize(100, 40)
+	b := newSess("b", false)
+	tab.Split(layout.Horizontal, b)
+	tab.SetZoomMargin(5, 3)
+	tab.ToggleZoom()
+	f, ok := tab.Floating()
+	if !ok || f != (layout.Rect{X: 5, Y: 3, W: 90, H: 34}) {
+		t.Fatalf("floating %v %+v", ok, f)
+	}
+	if r, _ := tab.TermRect(tab.Focused()); r != (layout.Rect{X: 6, Y: 4, W: 88, H: 32}) {
+		t.Fatalf("term rect %+v", r)
+	}
+	if w, h := b.Term.Size(); w != 88 || h != 32 {
+		t.Fatalf("pty %dx%d", w, h)
+	}
+	if !tab.Headers() || len(tab.Geometry().Panes) != 2 {
+		t.Fatal("the other pane is not kept behind")
+	}
+	tab.SetSize(28, 12) // too small for the margin
+	if _, ok := tab.Floating(); ok || !tab.Zoomed() {
+		t.Fatal("small tab: not zoomed to the full size")
+	}
+	if w, h := b.Term.Size(); w != 28 || h != 12 {
+		t.Fatalf("small pty %dx%d", w, h)
+	}
+	tab.SetSize(100, 40)
+	tab.ToggleZoom()
+	if _, ok := tab.Floating(); ok {
+		t.Fatal("floating after unzoom")
+	}
+	if w, _ := b.Term.Size(); w >= 88 {
+		t.Fatalf("pty width %d after unzoom", w)
+	}
+}

@@ -617,6 +617,9 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
 			if it, x, ok := m.itemAt(msg.X); ok {
 				m.clickTab(it, x)
+				if it.tab > 0 && m.active == it.tab && m.modal == nil {
+					m.startTabDrag(it, msg.X) // shown: it can be dragged
+				}
 			}
 		}
 		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonMiddle {

@@ -62,9 +62,10 @@ type Model struct {
 
 	w, h int
 
-	tabs    []*tab // session tabs
-	active  int    // 0 = host list, i = tabs[i-1]
-	lastUse *tab   // last active session tab (target for "open in pane")
+	tabs    []*tab   // session tabs
+	active  int      // 0 = host list, i = tabs[i-1]
+	lastUse *tab     // last active session tab (target for "open in pane")
+	tabDrag *tabDrag // a tab moved along the tab bar with the mouse
 
 	list hostList
 
@@ -261,6 +262,13 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case tea.MouseMsg:
 		debugf("mouse x=%d y=%d action=%d button=%d", msg.X, msg.Y, msg.Action, msg.Button)
+		if m.tabDrag != nil {
+			if msg.Action == tea.MouseActionMotion && msg.Button == tea.MouseButtonLeft {
+				m.dragTab(msg)
+				return m, nil
+			}
+			m.tabDrag = nil // released (or another button)
+		}
 		if m.modal != nil {
 			if isDocked(m.modal) && msg.Y == m.tabBarY() {
 				// another tab, the quit button: the dialog waits

@@ -532,6 +532,8 @@ after a confirmation (`ui.tab_status_close`, off); the tabs of one host are one 
 lead, the previous lead goes back among the others; the group remembers its lead. The lead closes
 like any tab (`✕`, or its number with `ui.tab_status_close`); the others close by their state icon
 with `ui.tab_status_close`, the middle button or the keys. Tab numbers and keys still address every tab.
+Drag a tab along the tab bar with the left button to move it (a tab of a group moves the whole
+group); the order is kept with the saved tabs.
 
 **Sessions through a jump host** (`ui.jump_tabs_menu`, on; Settings → Appearance → Jump sessions in a
 menu) and **VNC sessions**, the client behind a local proxy (`ui.vnc_tabs_menu`, on; VNC sessions in a

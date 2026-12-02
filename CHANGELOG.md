@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Tabs can be moved with the mouse: drag a tab along the tab bar with the left button (a tab of a
+  group moves the whole group). The new order is kept with the saved tabs.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added

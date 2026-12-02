@@ -20,19 +20,19 @@ import (
 // Appearance is the part of the configuration changed from the settings
 // dialog of the UI (its Appearance and Behavior pages).
 type Appearance struct {
-	TabsBottom bool
-	IconMode   string // auto | unicode | ascii
-	SSHIcon    Icon
-	Theme      string // one of Themes
-	Accent     string // FromTheme, one of Accents or a color of its own
-	Selection  string // FromTheme, one of Selections or a color of its own
-	ShowTree   bool
-	ShowNotes  bool
-	Widgets    bool
-	ListWidth  int    // 0 = automatic
-	TabWidth   int    // the longest tab title
-	TabFit     bool   // tabs share the width of the window (ui.tab_fit)
-	TabStatus  string // icon | color: how a tab shows the state of its sessions
+	TabsPosition string // top | bottom | left | right
+	IconMode     string // auto | unicode | ascii
+	SSHIcon      Icon
+	Theme        string // one of Themes
+	Accent       string // FromTheme, one of Accents or a color of its own
+	Selection    string // FromTheme, one of Selections or a color of its own
+	ShowTree     bool
+	ShowNotes    bool
+	Widgets      bool
+	ListWidth    int    // 0 = automatic
+	TabWidth     int    // the longest tab title
+	TabFit       bool   // tabs share the width of the window (ui.tab_fit)
+	TabStatus    string // icon | color: how a tab shows the state of its sessions
 	// TabCloseButton, TabStatusClose, GroupTabs: ui.tab_close_button,
 	// ui.tab_status_close, ui.group_tabs
 	TabCloseButton, TabStatusClose, GroupTabs bool
@@ -230,19 +230,19 @@ func (c *Config) Appearance() Appearance {
 		}
 	}
 	return Appearance{
-		TabsBottom: c.UI.TabsPosition == "bottom",
-		IconMode:   c.Icons.Mode,
-		SSHIcon:    ssh,
-		Theme:      c.UI.Theme,
-		Accent:     c.UI.Accent,
-		Selection:  c.UI.Selection,
-		ShowTree:   c.UI.ShowTree,
-		ShowNotes:  c.UI.ShowNotes,
-		Widgets:    c.Widgets.Show,
-		ListWidth:  c.UI.ListWidth,
-		TabWidth:   c.UI.TabWidth,
-		TabFit:     c.UI.TabFit,
-		TabStatus:  c.UI.TabStatus,
+		TabsPosition: c.UI.TabsPosition,
+		IconMode:     c.Icons.Mode,
+		SSHIcon:      ssh,
+		Theme:        c.UI.Theme,
+		Accent:       c.UI.Accent,
+		Selection:    c.UI.Selection,
+		ShowTree:     c.UI.ShowTree,
+		ShowNotes:    c.UI.ShowNotes,
+		Widgets:      c.Widgets.Show,
+		ListWidth:    c.UI.ListWidth,
+		TabWidth:     c.UI.TabWidth,
+		TabFit:       c.UI.TabFit,
+		TabStatus:    c.UI.TabStatus,
 
 		TabCloseButton: c.UI.TabCloseButton,
 		TabStatusClose: c.UI.TabStatusClose,
@@ -283,12 +283,8 @@ func setAppearance(root *yaml.Node, old, a Appearance) {
 	boolean := func(v bool) *yaml.Node {
 		return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: strconv.FormatBool(v)}
 	}
-	if a.TabsBottom != old.TabsBottom {
-		pos := "top"
-		if a.TabsBottom {
-			pos = "bottom"
-		}
-		setPath(root, []string{"ui", "tabs_position"}, str(pos))
+	if a.TabsPosition != old.TabsPosition {
+		setPath(root, []string{"ui", "tabs_position"}, str(a.TabsPosition))
 	}
 	if a.IconMode != old.IconMode {
 		setPath(root, []string{"icons", "mode"}, str(a.IconMode))

@@ -225,7 +225,7 @@ func (m *Model) applyAppearance(a core.Appearance) {
 		m.svc.SetConnDebug(a.ConnDebug)
 	}
 	m.opt.Appearance = a
-	m.opt.TabsBottom = a.TabsBottom
+	m.opt.TabsPosition = a.TabsPosition
 	m.opt.Icons = m.opt.Icons.With(a.IconMode, core.IconSSH, a.SSHIcon)
 	m.g = unicodeGlyphs
 	if m.opt.Icons.ASCII() {
@@ -511,9 +511,10 @@ func (s *settingsModal) settings(m *Model) []setting {
 	}
 	modes := []string{"auto", "unicode", "ascii"}
 	tabStatuses := []string{"icon", "color"}
+	tabsPositions := []string{"top", "bottom", "left", "right"}
 	return []setting{
-		{"Tabs", []string{"top", "bottom"}, map[bool]int{false: 0, true: 1}[a.TabsBottom],
-			func(a *core.Appearance, i int) { a.TabsBottom = i == 1 }},
+		{"Tabs", tabsPositions, max(0, slices.Index(tabsPositions, a.TabsPosition)),
+			func(a *core.Appearance, i int) { a.TabsPosition = tabsPositions[i] }},
 		{"Icons", modes, max(0, slices.Index(modes, a.IconMode)),
 			func(a *core.Appearance, i int) { a.IconMode = modes[i] }},
 		{"SSH item icon", icons, cur,

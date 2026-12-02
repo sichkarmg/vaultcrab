@@ -207,7 +207,7 @@ func run(cfg config.Config, load func(string) (config.Config, error)) error {
 
 	m := tui.New(ctx, svc, tui.Options{
 		Mouse:        cfg.UI.Mouse,
-		TabsBottom:   cfg.UI.TabsPosition == "bottom",
+		TabsPosition: cfg.UI.TabsPosition,
 		ForwardMouse: cfg.Terminal.ForwardMouse,
 		CloseOnExit:  cfg.Terminal.CloseOnExit,
 		CopyOSC52:    cfg.Terminal.CopyOSC52,

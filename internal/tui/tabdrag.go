@@ -15,7 +15,16 @@ import (
 type tabDrag struct {
 	t     *tab
 	group string // the group moved with it ("" = the tab alone)
-	lastX int    // the column of the last event
+	lastX int    // the column (the row of a tab column) of the last event
+}
+
+// dragPos is the position of msg along the tab bar: the column, the row
+// for tabs at the left or right.
+func (m *Model) dragPos(msg tea.MouseMsg) int {
+	if m.sideTabs() {
+		return msg.Y
+	}
+	return msg.X
 }
 
 // startTabDrag starts dragging the tab bar entry it, pressed at column x.
@@ -32,12 +41,16 @@ func (m *Model) startTabDrag(it barItem, x int) {
 // back and forth under a still pointer.
 func (m *Model) dragTab(msg tea.MouseMsg) {
 	d := m.tabDrag
-	dx := msg.X - d.lastX
-	d.lastX = msg.X
-	if msg.Y != m.tabBarY() || dx == 0 {
+	pos := m.dragPos(msg)
+	dx := pos - d.lastX
+	d.lastX = pos
+	if !m.onTabBar(msg.X, msg.Y) || dx == 0 {
 		return
 	}
-	it, _, ok := m.itemAt(msg.X)
+	it, _, ok := m.barItemAt(msg.X, msg.Y)
+	if m.sideTabs() && !ok { // anywhere on the row of an entry
+		it, _, ok = m.barItemAt(m.sideX()+sideChipPad, msg.Y)
+	}
 	if !ok || it.tab < 1 || it.tab > len(m.tabs) {
 		return
 	}

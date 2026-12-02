@@ -25,7 +25,7 @@ func TestSaveAppearanceKeepsTheRest(t *testing.T) {
 		t.Fatalf("defaults %+v", old)
 	}
 	a := old
-	a.TabsBottom, a.SSHIcon, a.Accent, a.Widgets, a.ListWidth, a.Selection, a.Theme = true, Icon{"#", "#"}, "green", !old.Widgets, 50, "blue", "nord"
+	a.TabsPosition, a.SSHIcon, a.Accent, a.Widgets, a.ListWidth, a.Selection, a.Theme = "bottom", Icon{"#", "#"}, "green", !old.Widgets, 50, "blue", "nord"
 	a.TabFit = true
 	if err := SaveAppearance(path, old, a); err != nil {
 		t.Fatal(err)

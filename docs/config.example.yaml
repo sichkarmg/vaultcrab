@@ -22,7 +22,8 @@ bw:
 #     # url: http://127.0.0.1:8088   # an already running bw serve instead of starting one
 
 ui:
-  tabs_position: top       # top | bottom
+  tabs_position: top       # top | bottom | left | right (a column of tabs beside the sessions;
+                           # windows under 60 columns show the tabs at the top)
   mouse: true
   show_tree: true          # folder tree in the host list
   show_notes: true         # notes of the selected item at the bottom of its card (read from the vault)

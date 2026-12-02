@@ -304,9 +304,11 @@ func (m *Model) buttonsWidth() int {
 // buttonAt names the tab bar button at column x (x >= tabsWidth):
 // "sessions", "tunnels", "log", "settings" or "quit"; the separator before a button
 // belongs to it.
-func (m *Model) buttonAt(x int) string {
+func (m *Model) buttonAt(x int) string { return m.buttonFrom(m.tabsWidth(), x) }
+
+// buttonFrom names the button at column x of the buttons drawn from x0.
+func (m *Model) buttonFrom(x0, x int) string {
 	sep := ansi.StringWidth(m.g.v)
-	x0 := m.tabsWidth()
 	if jb, _ := m.menuButton(); jb != "" {
 		if x < x0+sep+ansi.StringWidth(jb) {
 			return "sessions"
@@ -404,18 +406,24 @@ func (m *Model) tabBar() string {
 			b.WriteString(stTabBar.Render(m.g.v))
 		}
 	}
+	return padRight(b.String(), m.tabsWidth()) + m.barButtons()
+}
+
+// barButtons renders the buttons of the tab bar, each after a separator
+// (buttonsWidth wide).
+func (m *Model) barButtons() string {
 	sep := stTabBar.Render(m.g.v)
-	logBtn := ""
+	out := ""
 	if jb, st := m.menuButton(); jb != "" {
-		logBtn = sep + st.Render(jb)
+		out = sep + st.Render(jb)
 	}
 	if tb, st := m.tunnelButton(); tb != "" {
-		logBtn += sep + st.Render(tb)
+		out += sep + st.Render(tb)
 	}
 	if lb := m.logButton(); lb != "" {
-		logBtn += sep + stKey.Render(lb)
+		out += sep + stKey.Render(lb)
 	}
-	return padRight(b.String(), m.tabsWidth()) + logBtn + sep + stKey.Render(m.settingsButton()) + sep + stQuit.Render(m.quitButton())
+	return out + sep + stKey.Render(m.settingsButton()) + sep + stQuit.Render(m.quitButton())
 }
 
 // tabAt returns the tab at column x of the tab bar (0 = host list), or -1;
@@ -442,15 +450,19 @@ func (m *Model) itemAt(x int) (barItem, int, bool) {
 	return barItem{}, 0, false
 }
 
+// tabBarY is the row of the tab bar (-1: the tabs are a column).
 func (m *Model) tabBarY() int {
-	if m.opt.TabsBottom {
+	switch {
+	case m.sideTabs():
+		return -1
+	case m.tabsBottom():
 		return m.h - 1
 	}
 	return 0
 }
 
 func (m *Model) statusY() int {
-	if m.opt.TabsBottom {
+	if m.tabsBottom() && !m.sideTabs() {
 		return m.h - 2
 	}
 	return m.h - 1

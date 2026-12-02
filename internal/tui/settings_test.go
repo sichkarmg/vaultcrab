@@ -53,7 +53,7 @@ func TestSettings(t *testing.T) {
 
 	// keys: tabs to the bottom
 	keys(m, "up", "up", "right")
-	if !m.opt.TabsBottom || !strings.Contains(string(must(os.ReadFile(m.opt.ConfigPath))), "tabs_position: bottom") {
+	if m.opt.TabsPosition != "bottom" || !strings.Contains(string(must(os.ReadFile(m.opt.ConfigPath))), "tabs_position: bottom") {
 		t.Fatal("tabs not at the bottom")
 	}
 

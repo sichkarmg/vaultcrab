@@ -145,7 +145,7 @@ const (
 )
 
 type UI struct {
-	TabsPosition string            `yaml:"tabs_position"` // top | bottom
+	TabsPosition string            `yaml:"tabs_position"` // top | bottom | left | right
 	Mouse        bool              `yaml:"mouse"`
 	Prefix       string            `yaml:"prefix"` // prefix key for window commands, e.g. ctrl+b
 	Keys         map[string]string `yaml:"keys"`   // action -> key after prefix
@@ -517,11 +517,11 @@ func (c *Config) finish() error {
 		return err
 	}
 	switch c.UI.TabsPosition {
-	case "top", "bottom":
+	case "top", "bottom", "left", "right":
 	case "":
 		c.UI.TabsPosition = "top"
 	default:
-		return fmt.Errorf("ui.tabs_position: %q (want top|bottom)", c.UI.TabsPosition)
+		return fmt.Errorf("ui.tabs_position: %q (want top|bottom|left|right)", c.UI.TabsPosition)
 	}
 	if c.UI.TabWidth == 0 {
 		c.UI.TabWidth = DefaultTabWidth

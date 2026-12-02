@@ -521,7 +521,10 @@ move focus, `z` zoom, `[` scrollback, `x` close pane, `&` close the tab with all
 tab each pane header has a `✕` button that closes just that pane; `Ctrl+D`
 closes a broken or finished pane (`Enter` reconnects it).
 
-**Tab bar** (Settings → Appearance): **Tab size** `fixed` cuts titles at Tab width (`ui.tab_width`,
+**Tab bar** (Settings → Appearance): **Tabs** at the `top` (default), `bottom`, `left` or `right`
+(`ui.tabs_position`). At the left or right the tabs are a column beside the sessions, one per row (the
+other tabs of a group indented under it), with the buttons in its last row; the column scrolls to keep the
+active tab visible, and a window narrower than 60 columns shows the tabs at the top. **Tab size** `fixed` cuts titles at Tab width (`ui.tab_width`,
 24; the pane count `+N` of a split tab stays); `fit the window` (`ui.tab_fit: true`) has no fixed width:
 the tabs share the width of the window and their titles shorten evenly as tabs are added, down to the
 tab number, the `+N` of a split tab and the other tabs of a group. `✕` on the active tab closes it, connected or not

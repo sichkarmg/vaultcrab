@@ -148,7 +148,7 @@ external:
 func TestErrors(t *testing.T) {
 	for name, body := range map[string]string{
 		"typo":          "ui:\n  tabs_positon: top\n",
-		"position":      "ui:\n  tabs_position: left\n",
+		"position":      "ui:\n  tabs_position: middle\n",
 		"icons":         "icons:\n  mode: emoji\n",
 		"filter":        "filters:\n  - {name: x, rule: 'scheme:gopher'}\n",
 		"noname":        "filters:\n  - {rule: 'tag:x'}\n",

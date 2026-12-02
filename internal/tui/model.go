@@ -21,7 +21,7 @@ type Options struct {
 	// Mouse: the program reports the mouse (ui.mouse); it is turned on
 	// again after a program had the terminal (bw login).
 	Mouse        bool
-	TabsBottom   bool
+	TabsPosition string // top | bottom | left | right (ui.tabs_position)
 	ForwardMouse bool
 	CloseOnExit  bool
 	CopyOSC52    bool              // copy selections to the outer terminal's clipboard
@@ -134,7 +134,7 @@ func New(ctx context.Context, svc *core.Service, opt Options) *Model {
 		if opt.Icons.ASCII() {
 			mode = "ascii"
 		}
-		m.opt.Appearance = core.Appearance{TabsBottom: opt.TabsBottom, IconMode: mode, SSHIcon: opt.Icons.Icon(core.IconSSH),
+		m.opt.Appearance = core.Appearance{TabsPosition: opt.TabsPosition, IconMode: mode, SSHIcon: opt.Icons.Icon(core.IconSSH),
 			Theme: core.Themes[0].Name, Accent: core.FromTheme, Selection: core.FromTheme, ShowTree: opt.ShowTree, ShowNotes: opt.ShowNotes, Widgets: opt.Widgets, ListWidth: opt.ListWidth, TabWidth: core.DefaultTabWidth, TabStatus: "icon",
 			ConfirmPaste: opt.ConfirmPaste, RestoreTabs: opt.RestoreTabs, RestoreView: opt.RestoreView, LockTimeout: "8h",
 			PINAttempts: 5, MasterAfterBoot: true, MasterEveryDays: 14, ConnDebug: true}
@@ -270,7 +270,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.tabDrag = nil // released (or another button)
 		}
 		if m.modal != nil {
-			if isDocked(m.modal) && msg.Y == m.tabBarY() {
+			if isDocked(m.modal) && m.onTabBar(msg.X, msg.Y) {
 				// another tab, the quit button: the dialog waits
 				m.park()
 				cmd := m.mouse(msg)
@@ -622,8 +622,15 @@ type rect struct{ x, y, w, h int }
 
 // bodyRect is the area between the tab bar and the status bar.
 func (m *Model) bodyRect() rect {
+	if m.sideTabs() { // beside the tab column and its line
+		x, w := 0, m.w-m.sideWidth()-1
+		if m.opt.TabsPosition == "left" {
+			x = m.sideWidth() + 1
+		}
+		return rect{x: x, y: 0, w: max(w, 1), h: max(m.h-1, 1)}
+	}
 	y := 1
-	if m.opt.TabsBottom {
+	if m.tabsBottom() {
 		y = 0
 	}
 	return rect{x: 0, y: y, w: max(m.w, 1), h: max(m.h-2, 1)}
@@ -663,7 +670,6 @@ func (m *Model) View() string {
 		body = overlay(body, dlg, r.w, r.h)
 		m.dlgX, m.dlgY = r.x+max(0, (r.w-m.dlgW)/2), r.y+max(0, (r.h-len(dlg))/2) // as overlay places it
 	}
-	tabs := m.tabBar()
 	status := m.statusBar()
 	if m.osc != "" {
 		if time.Now().Before(m.oscUntil) {
@@ -673,12 +679,25 @@ func (m *Model) View() string {
 		}
 	}
 	parts := make([]string, 0, r.h+2)
-	if !m.opt.TabsBottom {
+	if m.sideTabs() {
+		col := m.sideColumn(r.h)
+		line := stBorder.Render(m.g.v)
+		for y, l := range body {
+			if m.opt.TabsPosition == "left" {
+				parts = append(parts, col[y]+line+l)
+			} else {
+				parts = append(parts, l+line+col[y])
+			}
+		}
+		return strings.Join(append(parts, status), "\n")
+	}
+	tabs := m.tabBar()
+	if !m.tabsBottom() {
 		parts = append(parts, tabs)
 	}
 	parts = append(parts, body...)
 	parts = append(parts, status)
-	if m.opt.TabsBottom {
+	if m.tabsBottom() {
 		parts = append(parts, tabs)
 	}
 	return strings.Join(parts, "\n")

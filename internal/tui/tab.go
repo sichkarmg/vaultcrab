@@ -598,9 +598,12 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		r := m.bodyRect()
 		return t.mouse(m, msg, r.x, r.y) // keep dragging even over the bars
 	}
-	if msg.Y == m.tabBarY() {
-		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft && msg.X >= m.tabsWidth() {
-			switch m.buttonAt(msg.X) {
+	if m.onTabBar(msg.X, msg.Y) {
+		if btn := m.barButtonAt(msg.X, msg.Y); btn != "" {
+			if msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft {
+				return nil
+			}
+			switch btn {
 			case "sessions":
 				m.openSessionsMenu()
 			case "tunnels":
@@ -615,15 +618,15 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 			return nil
 		}
 		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
-			if it, x, ok := m.itemAt(msg.X); ok {
+			if it, x, ok := m.barItemAt(msg.X, msg.Y); ok {
 				m.clickTab(it, x)
 				if it.tab > 0 && m.active == it.tab && m.modal == nil {
-					m.startTabDrag(it, msg.X) // shown: it can be dragged
+					m.startTabDrag(it, m.dragPos(msg)) // shown: it can be dragged
 				}
 			}
 		}
 		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonMiddle {
-			if it, _, ok := m.itemAt(msg.X); ok && it.tab > 0 {
+			if it, _, ok := m.barItemAt(msg.X, msg.Y); ok && it.tab > 0 {
 				m.confirmCloseTab(m.tabs[it.tab-1])
 			}
 		}

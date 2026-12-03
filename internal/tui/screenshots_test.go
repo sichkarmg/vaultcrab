@@ -349,6 +349,27 @@ func TestScreenshots(t *testing.T) {
 	}
 	shot("panes")
 
+	// 4b. the same tab with web-02 zoomed, the tabs at the left with the
+	// group of the jump sessions shown as a folder (ui.group_style: menu)
+	saved := m.opt.Appearance
+	bs, err := svc.OpenSession(host("build-server"), 100, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.tabs = append(m.tabs, newTab(bs))
+	za := saved
+	za.TabsPosition, za.GroupTabs, za.GroupStyle = "left", true, "menu"
+	m.applyAppearance(za)
+	for i, x := range m.tabs {
+		if x == pt {
+			m.switchTab(i + 1)
+		}
+	}
+	pt.zoomPane(m, pt.ws.Panes()[1])
+	shot("zoom")
+	pt.zoomPane(m, pt.ws.Panes()[1])
+	m.applyAppearance(saved)
+
 	// 5. a failed connection through the jump host, with its debug steps
 	s, err := svc.OpenJump(core.JumpSpec{Via: "t:Workstations", Target: "10.20.1.42"}, 100, 30)
 	if err != nil {

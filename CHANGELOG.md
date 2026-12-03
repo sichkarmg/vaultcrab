@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.5.0] - 2026-12-03
 
 ### Added
+- README screenshots updated, with a new one of a zoomed pane and tabs at the left grouped as a
+  folder.
 - Zoom with the mouse: each pane header of a split tab has a `⊞` button that zooms the pane, and the
   frame of the zoomed window has a `⊟` button at its top right that puts it back in its place.
 - Join tabs with the mouse: drag a tab off the tab bar and the tab under the pointer is shown; release

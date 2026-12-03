@@ -41,7 +41,14 @@ func (t *tab) floatLines(m *Model, f core.Rect) []string {
 		back = stDim.Render(" " + m.opt.Prefix + " " + k + ": back ")
 	}
 	out := make([]string, 0, f.H)
-	out = append(out, edge(b.TopLeft, b.Top, b.TopRight, title))
+	top := edge(b.TopLeft, b.Top, b.TopRight, title)
+	if btn := m.unzoomButton(); f.W >= ansi.StringWidth(btn)+8 {
+		// the button that puts the pane back, near the right corner
+		bw := ansi.StringWidth(btn)
+		top = edge(b.TopLeft, b.Top, "", ansi.Truncate(title, max(f.W-bw-6, 0), m.g.ell))
+		top = ansi.Truncate(top, f.W-bw-2, "") + stKey.Render(btn) + stBorderFocus.Render(b.Top+b.TopRight)
+	}
+	out = append(out, top)
 	side := stBorderFocus.Render(b.Left)
 	for _, l := range s.Term.Render(tr.W, tr.H, core.RenderOpts{Cursor: !t.history[id]}) {
 		out = append(out, side+padRight(l, tr.W)+stBorderFocus.Render(b.Right))
@@ -50,4 +57,24 @@ func (t *tab) floatLines(m *Model, f core.Rect) []string {
 		out = append(out, side+strings.Repeat(" ", tr.W)+stBorderFocus.Render(b.Right))
 	}
 	return append(out, edge(b.BottomLeft, b.Bottom, b.BottomRight, back))
+}
+
+// unzoomButton is drawn in the top border of the floating zoomed pane: a
+// click puts the pane back in its place.
+func (m *Model) unzoomButton() string { return " " + m.g.zoomOut + " " }
+
+// zoomButton is drawn in a pane header before its close button: a click
+// zooms the pane.
+func (m *Model) zoomButton() string { return " " + m.g.zoomIn + " " }
+
+// onUnzoomButton reports whether (x, y) of the tab body is the button in
+// the frame of the floating zoomed pane.
+func (t *tab) onUnzoomButton(m *Model, x, y int) bool {
+	f, ok := t.ws.Floating()
+	bw := ansi.StringWidth(m.unzoomButton())
+	if !ok || f.W < bw+8 || y != f.Y {
+		return false
+	}
+	x0 := f.X + f.W - bw - 2
+	return x >= x0 && x < x0+bw
 }

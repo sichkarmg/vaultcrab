@@ -9,12 +9,13 @@ import "github.com/charmbracelet/lipgloss"
 type glyphs struct {
 	h, v, ell, more, check string
 	jump, arrow            string // a session through a jump host: "↪ jump → target"
+	zoomIn, zoomOut        string // the pane header button that zooms, the frame button that puts it back
 	border                 lipgloss.Border
 }
 
 var (
-	unicodeGlyphs = glyphs{h: "─", v: "│", ell: "…", more: "‹", check: "✓", jump: "↪", arrow: "→", border: lipgloss.RoundedBorder()}
-	asciiGlyphs   = glyphs{h: "-", v: "|", ell: "~", more: "<", check: "+", jump: "~>", arrow: "->", border: lipgloss.Border{
+	unicodeGlyphs = glyphs{h: "─", v: "│", ell: "…", more: "‹", check: "✓", jump: "↪", arrow: "→", zoomIn: "⊞", zoomOut: "⊟", border: lipgloss.RoundedBorder()}
+	asciiGlyphs   = glyphs{h: "-", v: "|", ell: "~", more: "<", check: "+", jump: "~>", arrow: "->", zoomIn: "+", zoomOut: "-", border: lipgloss.Border{
 		Top: "-", Bottom: "-", Left: "|", Right: "|",
 		TopLeft: "+", TopRight: "+", BottomLeft: "+", BottomRight: "+",
 		MiddleLeft: "+", MiddleRight: "+", Middle: "+", MiddleTop: "+", MiddleBottom: "+",

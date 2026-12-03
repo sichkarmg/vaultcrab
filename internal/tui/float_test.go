@@ -100,3 +100,46 @@ func TestFullZoom(t *testing.T) {
 	}
 	checkFrame(t, m.View(), 120, 30)
 }
+
+// The ⊞ in a pane header zooms that pane; the ⊟ in the frame of the
+// floating window puts it back.
+func TestZoomButtons(t *testing.T) {
+	m, _ := newTestModel(t, false)
+	m.opt.Appearance.ZoomMargin = 5
+	tb := zoomSplit(t, m)
+	m.View()
+	left := tb.ws.Panes()[0]
+	pr := tb.ws.Geometry().Panes[left]
+	r := m.bodyRect()
+	bw, zw := ansi.StringWidth(m.paneCloseButton()), ansi.StringWidth(m.zoomButton())
+	x := pr.X + pr.W - bw - zw + 1 // on ⊞
+	if got := tb.paneButtonAt(m, left, x, pr.Y); got != "zoom" {
+		t.Fatalf("button at %d: %q", x, got)
+	}
+	lines := strings.Split(ansi.Strip(m.View()), "\n")
+	if !strings.Contains(lines[r.y+pr.Y], "⊞") {
+		t.Fatalf("header %q", lines[r.y+pr.Y])
+	}
+	m.Update(tea.MouseMsg{X: r.x + x, Y: r.y + pr.Y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+	f, ok := tb.ws.Floating()
+	if !ok || tb.ws.Focused() != left {
+		t.Fatalf("not zoomed: floating %v focused %d", ok, tb.ws.Focused())
+	}
+	view := m.View()
+	checkFrame(t, view, 120, 30)
+	lines = strings.Split(ansi.Strip(view), "\n")
+	top := ansi.Cut(lines[r.y+f.Y], r.x+f.X, r.x+f.X+f.W)
+	if !strings.HasSuffix(top, "⊟ ─╮") || !strings.Contains(top, "alpha") {
+		t.Fatalf("frame top %q", top)
+	}
+	// a click inside the window but off the button keeps it
+	m.Update(tea.MouseMsg{X: r.x + f.X + 2, Y: r.y + f.Y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+	if !tb.ws.Zoomed() {
+		t.Fatal("unzoomed by a click on the title")
+	}
+	bx := f.X + f.W - ansi.StringWidth(m.unzoomButton()) - 1 // on ⊟
+	m.Update(tea.MouseMsg{X: r.x + bx, Y: r.y + f.Y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+	if tb.ws.Zoomed() {
+		t.Fatal("still zoomed after a click on ⊟")
+	}
+}

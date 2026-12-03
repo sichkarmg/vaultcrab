@@ -19,6 +19,7 @@ declare -A titles=(
 	[tunnels]="Vaultcrab — tunnels"
 	[debug]="Vaultcrab — connection debug"
 	[panes]="Vaultcrab — split panes"
+	[zoom]="Vaultcrab — zoomed pane, tabs at the left"
 	[settings]="Vaultcrab — settings"
 	[programs]="Vaultcrab — external programs"
 )

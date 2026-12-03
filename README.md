@@ -34,6 +34,8 @@ the vault only at the moment of connecting and never written to disk.
 
 ![A tab split into three panes; the pane count +2 on its tab](docs/screenshot-panes.png)
 
+![The pane web-02 zoomed as a framed window with its ⊟ button; tabs at the left, the two build-server tabs as a folder (ui.group_style: menu)](docs/screenshot-zoom.png)
+
 ![Settings → Appearance](docs/screenshot-settings.png)
 
 ![Settings → External programs: VNC client, password mode "proxy"](docs/screenshot-programs.png)

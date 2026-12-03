@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-03
+
 ### Added
+- README screenshots updated, with a new one of a zoomed pane and tabs at the left grouped as a
+  folder.
 - Zoom with the mouse: each pane header of a split tab has a `⊞` button that zooms the pane, and the
   frame of the zoomed window has a `⊟` button at its top right that puts it back in its place.
 - Join tabs with the mouse: drag a tab off the tab bar and the tab under the pointer is shown; release
@@ -358,7 +362,8 @@ options change only in a new major version.
   item editing, scripts, widgets, local shell, settings inside the program.
 - On the first start, offer to copy the config directory of the project's former name.
 
-[Unreleased]: https://github.com/sichkarmg/vaultcrab/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/sichkarmg/vaultcrab/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.1.0...v1.2.0

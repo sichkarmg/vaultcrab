@@ -34,6 +34,8 @@
 
 ![Вкладка с тремя панелями; число панелей +2 на её ярлыке](docs/screenshot-panes.png)
 
+![Панель web-02 развёрнута в окно с рамкой и кнопкой ⊟; вкладки слева, две вкладки build-server собраны в папку (ui.group_style: menu)](docs/screenshot-zoom.png)
+
 ![Настройки → Appearance](docs/screenshot-settings.png)
 
 ![Настройки → External programs: клиент VNC, режим пароля proxy](docs/screenshot-programs.png)

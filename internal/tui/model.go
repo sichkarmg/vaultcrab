@@ -267,7 +267,10 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.dragTab(msg)
 				return m, nil
 			}
-			m.tabDrag = nil // released (or another button)
+			m.endTabDrag(msg) // released (or another button)
+			if m.modal != nil {
+				return m, nil
+			}
 		}
 		if m.modal != nil {
 			if isDocked(m.modal) && m.onTabBar(msg.X, msg.Y) {

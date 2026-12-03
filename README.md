@@ -540,7 +540,11 @@ lead, the previous lead goes back among the others; the group remembers its lead
 like any tab (`✕`, or its number with `ui.tab_status_close`); the others close by their state icon
 with `ui.tab_status_close`, the middle button or the keys. Tab numbers and keys still address every tab.
 Drag a tab along the tab bar with the left button to move it (a tab of a group moves the whole
-group); the order is kept with the saved tabs.
+group); the order is kept with the saved tabs. Drag a tab off the tab bar (down from a bar at the top,
+up from one at the bottom, sideways from a column) and the tab under the pointer is shown; release it
+there and a dialog adds the dragged tab to that tab as a split, side by side or one above the other.
+Drag a pane of a split tab by its header onto the tab bar and it becomes a tab of its own, after the
+tab under the pointer.
 
 **Sessions through a jump host** (`ui.jump_tabs_menu`, on; Settings → Appearance → Jump sessions in a
 menu) and **VNC sessions**, the client behind a local proxy (`ui.vnc_tabs_menu`, on; VNC sessions in a

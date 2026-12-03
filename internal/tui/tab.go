@@ -4,6 +4,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ type tab struct {
 	history map[core.PaneID]bool // panes whose keyboard drives the scrollback
 	rect    rect                 // last body rect the tab was laid out in
 	drag    *core.LayoutNode     // separator being dragged with the mouse
+	pdrag   *paneDrag            // pane dragged by its header (to the tab bar)
 	sel     *selDrag             // mouse selection in progress
 	ksel    map[core.PaneID]*kbSel
 
@@ -218,13 +220,61 @@ func (t *tab) paneAction(m *Model, action string, msg tea.KeyMsg) tea.Cmd {
 			m.notify(false, "only one pane in this tab")
 			return nil
 		}
-		id := t.ws.Focused()
-		s, _ := t.ws.Take(id)
-		delete(t.history, id)
-		m.tabs = append(m.tabs, newTab(s))
-		m.setActive(len(m.tabs))
+		m.breakPane(t, t.ws.Focused(), len(m.tabs))
 	}
 	return nil
+}
+
+// breakPane moves pane id of t (split) into a new tab at index at of the
+// tabs (0-based) and shows it.
+func (m *Model) breakPane(t *tab, id core.PaneID, at int) {
+	if t.ws.Len() < 2 {
+		return
+	}
+	s, _ := t.ws.Take(id)
+	if s == nil {
+		return
+	}
+	delete(t.history, id)
+	delete(t.ksel, id)
+	at = max(0, min(at, len(m.tabs)))
+	m.tabs = slices.Insert(m.tabs, at, newTab(s))
+	m.active = 0 // the index of the old active tab may have moved
+	m.switchTab(at + 1)
+}
+
+// paneDrag is a pane of a split tab dragged by its header with the left
+// button: released on the tab bar, the pane becomes a tab of its own
+// there (after the tab under the pointer).
+type paneDrag struct {
+	id    core.PaneID
+	moved bool
+}
+
+// dragPane handles the mouse while a pane is dragged by its header (msg
+// in window coordinates).
+func (t *tab) dragPane(m *Model, msg tea.MouseMsg) {
+	p := t.pdrag
+	if msg.Action == tea.MouseActionMotion && msg.Button == tea.MouseButtonLeft {
+		if !p.moved {
+			p.moved = true
+			m.notify(false, "drop the pane on the tab bar to open it as a tab")
+		}
+		return
+	}
+	t.pdrag = nil
+	if msg.Action != tea.MouseActionRelease || !p.moved || !m.onTabBar(msg.X, msg.Y) {
+		return
+	}
+	at := len(m.tabs)
+	it, _, ok := m.barItemAt(msg.X, msg.Y)
+	if m.sideTabs() && !ok { // anywhere on the row of an entry
+		it, _, ok = m.barItemAt(m.sideX()+sideChipPad, msg.Y)
+	}
+	if ok && it.tab >= 0 && it.tab <= len(m.tabs) {
+		at = it.tab // after the tab under the pointer (first after Hosts)
+	}
+	m.breakPane(t, p.id, at)
 }
 
 // splitWith opens h in a new pane of t.
@@ -332,6 +382,10 @@ func (t *tab) mouse(m *Model, msg tea.MouseMsg, x0, y0 int) tea.Cmd {
 		t.dragSelection(m, msg, x, y)
 		return nil
 	}
+	if t.pdrag != nil {
+		t.dragPane(m, msg)
+		return nil
+	}
 	if t.drag != nil {
 		switch msg.Action {
 		case tea.MouseActionMotion:
@@ -378,6 +432,10 @@ func (t *tab) mouse(m *Model, msg tea.MouseMsg, x0, y0 int) tea.Cmd {
 			return nil
 		}
 		t.ws.Focus(hit.Pane)
+		if pr, ok := g.Panes[hit.Pane]; ok && t.ws.Headers() && y == pr.Y && !t.ws.Zoomed() {
+			t.pdrag = &paneDrag{id: hit.Pane} // the header: the pane can be dragged to the tab bar
+			return nil
+		}
 	}
 	s := t.ws.Session(hit.Pane)
 	tr, ok := t.ws.TermRect(hit.Pane)
@@ -651,7 +709,7 @@ func (t *tab) status(m *Model) string {
 
 // mouse routes a mouse event to the tab bar, host list or current tab.
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
-	if t := m.curTab(); t != nil && (t.drag != nil || t.sel != nil) {
+	if t := m.curTab(); t != nil && (t.drag != nil || t.sel != nil || t.pdrag != nil) {
 		r := m.bodyRect()
 		return t.mouse(m, msg, r.x, r.y) // keep dragging even over the bars
 	}

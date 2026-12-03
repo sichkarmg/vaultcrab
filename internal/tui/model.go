@@ -66,6 +66,10 @@ type Model struct {
 	active  int      // 0 = host list, i = tabs[i-1]
 	lastUse *tab     // last active session tab (target for "open in pane")
 	tabDrag *tabDrag // a tab moved along the tab bar with the mouse
+	// ui.group_style: menu: the open drop-down list of a group (top or
+	// bottom), the closed folders of groups (tab column)
+	drop        *groupDrop
+	groupClosed map[string]bool
 
 	list hostList
 
@@ -272,6 +276,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 		}
+		if m.drop != nil && (m.modal != nil || m.sideTabs()) {
+			m.drop = nil
+		}
+		if m.drop != nil && m.dropMouse(msg) {
+			return m, nil
+		}
 		if m.modal != nil {
 			if isDocked(m.modal) && m.onTabBar(msg.X, msg.Y) {
 				// another tab, the quit button: the dialog waits
@@ -291,6 +301,11 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, m.mouse(msg)
 	case tea.KeyMsg:
+		if m.drop != nil && m.modal == nil {
+			m.dropKey(msg)
+			return m, nil
+		}
+		m.drop = nil
 		cmd := m.key(msg)
 		m.unpark()
 		return m, cmd
@@ -702,6 +717,11 @@ func (m *Model) View() string {
 	parts = append(parts, status)
 	if m.tabsBottom() {
 		parts = append(parts, tabs)
+	}
+	if m.drop != nil && m.modal == nil {
+		if box := m.dropLines(); box != nil {
+			overlayAt(parts, box, m.drop.box[0], m.drop.box[1])
+		}
 	}
 	return strings.Join(parts, "\n")
 }

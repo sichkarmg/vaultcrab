@@ -170,6 +170,11 @@ type UI struct {
 	TabStatusClose bool `yaml:"tab_status_close"`
 	// GroupTabs shows the tabs of one host as one entry that opens on a click.
 	GroupTabs bool `yaml:"group_tabs"`
+	// GroupStyle shows a group of tabs as chips after its lead tab
+	// ("chips"), or as one entry ("menu"): a drop-down list with the tabs
+	// at the top or bottom, a folder that opens and closes at the left or
+	// right.
+	GroupStyle string `yaml:"group_style"`
 	// JumpTabsMenu keeps the tabs of sessions through a jump host out of the
 	// tab bar (the active one excepted): the ↪N button by the settings opens
 	// a menu of them.
@@ -388,7 +393,7 @@ func Default() Config {
 	return Config{
 		BW: BW{Path: "bw", SyncInterval: 10 * time.Minute},
 		UI: UI{
-			TabsPosition: "top", Theme: "default", Accent: FromTheme, Selection: FromTheme, Mouse: true, Prefix: "ctrl+b", ListWidth: 0, TabWidth: DefaultTabWidth, ZoomMargin: DefaultZoomMargin, TabStatus: "icon", TabCloseButton: true, GroupTabs: true, JumpTabsMenu: true, VNCTabsMenu: true, ShowTree: true, ShowNotes: true, RestoreTabs: true, RestoreView: true,
+			TabsPosition: "top", Theme: "default", Accent: FromTheme, Selection: FromTheme, Mouse: true, Prefix: "ctrl+b", ListWidth: 0, TabWidth: DefaultTabWidth, ZoomMargin: DefaultZoomMargin, TabStatus: "icon", TabCloseButton: true, GroupTabs: true, GroupStyle: "chips", JumpTabsMenu: true, VNCTabsMenu: true, ShowTree: true, ShowNotes: true, RestoreTabs: true, RestoreView: true,
 			Keys: map[string]string{
 				ActNextTab: "n", ActPrevTab: "p", ActCloseTab: "&", ActCloneTab: "c", ActList: "l",
 				ActHistory: "[", ActSplitRight: "|", ActSplitDown: "-", ActClosePane: "x",
@@ -538,6 +543,13 @@ func (c *Config) finish() error {
 	}
 	if c.UI.TabWidth < MinTabWidth || c.UI.TabWidth > MaxTabWidth {
 		return fmt.Errorf("ui.tab_width: %d (want %d..%d)", c.UI.TabWidth, MinTabWidth, MaxTabWidth)
+	}
+	switch c.UI.GroupStyle {
+	case "chips", "menu":
+	case "":
+		c.UI.GroupStyle = "chips"
+	default:
+		return fmt.Errorf("ui.group_style: %q (want chips|menu)", c.UI.GroupStyle)
 	}
 	switch c.UI.TabStatus {
 	case "icon", "color":

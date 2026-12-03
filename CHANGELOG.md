@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   other).
 - Split a pane off with the mouse: drag a pane of a split tab by its header onto the tab bar and it
   becomes a tab of its own, after the tab under the pointer.
+- Groups of tabs as a menu: `ui.group_style: menu` (Settings → Appearance → Group tabs of a host)
+  shows a group as one entry: at the top or bottom its lead tab with `▾N` that drops down the list of
+  the group's tabs, at the left or right a folder with its tabs that a click closes and opens. The
+  default `chips` keeps the lead tab with the others as chips.
 
 ## [1.4.0] - 2026-12-03
 

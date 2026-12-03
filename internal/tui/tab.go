@@ -734,6 +734,14 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
 			if it, x, ok := m.barItemAt(msg.X, msg.Y); ok {
+				if it.menu != [2]int{} && x >= it.menu[0] && x < it.menu[1] {
+					m.openGroupDrop(it.group, msg.X-x) // ▾N: the list of the group
+					return nil
+				}
+				if it.folder {
+					m.toggleFolder(it.group)
+					return nil
+				}
 				m.clickTab(it, x)
 				if it.tab > 0 && m.active == it.tab && m.modal == nil {
 					m.startTabDrag(it, m.dragPos(msg)) // shown: it can be dragged

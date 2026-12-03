@@ -37,6 +37,7 @@ type Appearance struct {
 	// TabCloseButton, TabStatusClose, GroupTabs: ui.tab_close_button,
 	// ui.tab_status_close, ui.group_tabs
 	TabCloseButton, TabStatusClose, GroupTabs bool
+	GroupStyle                                string // chips | menu: ui.group_style
 	// JumpTabsMenu, VNCTabsMenu: ui.jump_tabs_menu, ui.vnc_tabs_menu.
 	JumpTabsMenu, VNCTabsMenu bool
 
@@ -249,6 +250,7 @@ func (c *Config) Appearance() Appearance {
 		TabCloseButton: c.UI.TabCloseButton,
 		TabStatusClose: c.UI.TabStatusClose,
 		GroupTabs:      c.UI.GroupTabs,
+		GroupStyle:     c.UI.GroupStyle,
 		JumpTabsMenu:   c.UI.JumpTabsMenu,
 		VNCTabsMenu:    c.UI.VNCTabsMenu,
 
@@ -336,6 +338,9 @@ func setAppearance(root *yaml.Node, old, a Appearance) {
 	}
 	if a.GroupTabs != old.GroupTabs {
 		setPath(root, []string{"ui", "group_tabs"}, boolean(a.GroupTabs))
+	}
+	if a.GroupStyle != old.GroupStyle && a.GroupStyle != "" {
+		setPath(root, []string{"ui", "group_style"}, str(a.GroupStyle))
 	}
 	if a.JumpTabsMenu != old.JumpTabsMenu {
 		setPath(root, []string{"ui", "jump_tabs_menu"}, boolean(a.JumpTabsMenu))

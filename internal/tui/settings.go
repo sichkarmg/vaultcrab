@@ -335,6 +335,20 @@ var (
 	tabWidths  = []int{8, 12, 16, 20, 24, 32, 40, 60}
 )
 
+// groupStyles are the choices of "Group tabs of a host": ui.group_tabs
+// with ui.group_style.
+var groupStyles = []string{"chips", "menu (list / folder)", "off"}
+
+func groupStyle(a core.Appearance) int {
+	switch {
+	case !a.GroupTabs:
+		return 2
+	case a.GroupStyle == "menu":
+		return 1
+	}
+	return 0
+}
+
 func onOff(v bool) int {
 	if v {
 		return 0
@@ -560,8 +574,13 @@ func (s *settingsModal) settings(m *Model) []setting {
 			func(a *core.Appearance, i int) { a.TabCloseButton = i == 0 }},
 		{"Click on status closes", []string{"on", "off"}, onOff(a.TabStatusClose),
 			func(a *core.Appearance, i int) { a.TabStatusClose = i == 0 }},
-		{"Group tabs of a host", []string{"on", "off"}, onOff(a.GroupTabs),
-			func(a *core.Appearance, i int) { a.GroupTabs = i == 0 }},
+		{"Group tabs of a host", groupStyles, groupStyle(a),
+			func(a *core.Appearance, i int) {
+				a.GroupTabs = i < 2
+				if i < 2 {
+					a.GroupStyle = []string{"chips", "menu"}[i]
+				}
+			}},
 		{"Jump sessions in a menu", []string{"on", "off"}, onOff(a.JumpTabsMenu),
 			func(a *core.Appearance, i int) { a.JumpTabsMenu = i == 0 }},
 		{"VNC sessions in a menu", []string{"on", "off"}, onOff(a.VNCTabsMenu),

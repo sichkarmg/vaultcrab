@@ -539,6 +539,11 @@ after a confirmation (`ui.tab_status_close`, off); the tabs of one host are one 
 lead, the previous lead goes back among the others; the group remembers its lead. The lead closes
 like any tab (`✕`, or its number with `ui.tab_status_close`); the others close by their state icon
 with `ui.tab_status_close`, the middle button or the keys. Tab numbers and keys still address every tab.
+With `ui.group_style: menu` (Settings → Appearance → Group tabs of a host: `menu (list / folder)`) a
+group is one entry instead: at the top or bottom its lead tab with `▾N`, and a click on `▾N` drops
+down the list of the group's tabs (click or `↑/↓ Enter` shows one, `Esc` closes it); at the left or
+right a folder line `▾ web-01 (3)` with the tabs under it, and a click on the line closes (`▸`) or
+opens it.
 Drag a tab along the tab bar with the left button to move it (a tab of a group moves the whole
 group); the order is kept with the saved tabs. Drag a tab off the tab bar (down from a bar at the top,
 up from one at the bottom, sideways from a column) and the tab under the pointer is shown; release it

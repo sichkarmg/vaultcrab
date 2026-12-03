@@ -55,6 +55,8 @@ type barItem struct {
 	status [2]int // the x range (relative) of the state icon and number
 	close  [2]int // the x range (relative) of the close button ([0 0] = none)
 	joined bool   // no separator after it (inside a group)
+	menu   [2]int // the x range (relative) of ▾N that opens the list of its group
+	folder bool   // the folder line of a group in a tab column (a click opens / closes it)
 }
 
 // groupKey groups tabs: the host of the focused pane.
@@ -150,6 +152,10 @@ func (m *Model) barItems(titleW int) []barItem {
 					lead = n
 				}
 			}
+		}
+		if m.opt.Appearance.GroupStyle == "menu" {
+			items = append(items, m.groupEntry(k, members, lead, titleW)...)
+			continue
 		}
 		it := m.tabItem(lead, titleW)
 		it.group, it.joined = k, true
@@ -582,4 +588,4 @@ func (m *Model) ascii(s string) string {
 	return asciiPunct.Replace(s)
 }
 
-var asciiPunct = strings.NewReplacer("⇄", "<>", "●", "*", "◌", "o", "↻", "~", "○", "o", "·", "|", "…", "...", "—", "-", "↑", "^", "↓", "v", "←", "<", "→", ">", "⚠", "!", "✗", "x", "✕", "x", "▸", ">", "✎", "*", "✓", "+")
+var asciiPunct = strings.NewReplacer("⇄", "<>", "●", "*", "◌", "o", "↻", "~", "○", "o", "·", "|", "…", "...", "—", "-", "↑", "^", "↓", "v", "←", "<", "→", ">", "⚠", "!", "✗", "x", "✕", "x", "▸", ">", "▾", "v", "✎", "*", "✓", "+")

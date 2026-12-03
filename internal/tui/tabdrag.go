@@ -3,19 +3,28 @@
 package tui
 
 import (
+	"fmt"
 	"slices"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/sichkarmg/vaultcrab/internal/core"
 )
 
 // tabDrag is a tab moved along the tab bar with the left button held: a
 // press on a tab shows it and starts the drag, moving the pointer over
 // another tab puts the dragged one in its place, the release ends it. A
 // tab of a group (ui.group_tabs) moves the whole group.
+//
+// Dragged off the tab bar (down from a bar at the top, up from one at the
+// bottom, sideways from a column), the tab under the pointer along the bar
+// is shown; a release there asks whether to add the dragged tab to it as
+// a split, side by side or one above the other.
 type tabDrag struct {
 	t     *tab
 	group string // the group moved with it ("" = the tab alone)
 	lastX int    // the column (the row of a tab column) of the last event
+	over  *tab   // off the bar: the tab shown under the pointer (nil = none)
 }
 
 // dragPos is the position of msg along the tab bar: the column, the row
@@ -44,7 +53,15 @@ func (m *Model) dragTab(msg tea.MouseMsg) {
 	pos := m.dragPos(msg)
 	dx := pos - d.lastX
 	d.lastX = pos
-	if !m.onTabBar(msg.X, msg.Y) || dx == 0 {
+	if !m.onTabBar(msg.X, msg.Y) {
+		m.dragOut(msg)
+		return
+	}
+	if d.over != nil { // back on the bar: the dragged tab again
+		d.over = nil
+		m.showTab(d.t)
+	}
+	if dx == 0 {
 		return
 	}
 	it, _, ok := m.barItemAt(msg.X, msg.Y)
@@ -89,4 +106,83 @@ func (m *Model) dragBlock(t *tab, group string) []*tab {
 		}
 	}
 	return out
+}
+
+// showTab shows tab t if it is still open.
+func (m *Model) showTab(t *tab) {
+	if i := slices.Index(m.tabs, t); i >= 0 {
+		m.switchTab(i + 1)
+	}
+}
+
+// dragOut shows the tab under the pointer along the tab bar while the
+// dragged tab is off the bar (the dragged tab itself where there is none).
+func (m *Model) dragOut(msg tea.MouseMsg) {
+	d := m.tabDrag
+	var it barItem
+	var ok bool
+	if m.sideTabs() {
+		it, _, ok = m.barItemAt(m.sideX()+sideChipPad, msg.Y)
+	} else {
+		it, _, ok = m.barItemAt(msg.X, m.tabBarY())
+	}
+	var over *tab
+	if ok && it.tab >= 1 && it.tab <= len(m.tabs) && m.tabs[it.tab-1] != d.t {
+		over = m.tabs[it.tab-1]
+	}
+	if over == d.over {
+		return
+	}
+	d.over = over
+	if over == nil {
+		m.showTab(d.t)
+		return
+	}
+	m.showTab(over)
+	m.notify(false, "release to add %q to this tab as a split", d.t.title(m.g))
+}
+
+// endTabDrag ends the drag of a tab (a release or another button): off the
+// tab bar over another tab it asks whether to add the dragged tab to it.
+func (m *Model) endTabDrag(msg tea.MouseMsg) {
+	d := m.tabDrag
+	m.tabDrag = nil
+	if d.over == nil {
+		return
+	}
+	if msg.Action != tea.MouseActionRelease || m.onTabBar(msg.X, msg.Y) || d.t.parked != nil {
+		m.showTab(d.t)
+		return
+	}
+	a, b := d.t, d.over
+	m.modal = newChoice(fmt.Sprintf("Add %q to %q as a split?", a.title(m.g), b.title(m.g)),
+		[]string{"Side by side", "One above the other", "Cancel"},
+		func(m *Model, i int) tea.Cmd {
+			switch i {
+			case 0:
+				m.joinTab(a, b, core.SplitRight)
+			case 1:
+				m.joinTab(a, b, core.SplitDown)
+			default:
+				m.showTab(a)
+			}
+			return nil
+		})
+}
+
+// joinTab moves the panes of tab a into tab b (each split off the focused
+// pane in dir) and closes a without closing its sessions.
+func (m *Model) joinTab(a, b *tab, dir core.SplitDir) {
+	ia, ib := slices.Index(m.tabs, a), slices.Index(m.tabs, b)
+	if ia < 0 || ib < 0 || a == b {
+		return
+	}
+	for _, id := range a.ws.Panes() {
+		if s, _ := a.ws.Take(id); s != nil {
+			b.ws.Split(dir, s)
+		}
+	}
+	m.tabs = slices.Delete(m.tabs, ia, ia+1)
+	m.active = 0 // b is shown below; the index of the old active tab may be gone
+	m.showTab(b)
 }

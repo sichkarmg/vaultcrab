@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Zoom with the mouse: each pane header of a split tab has a `⊞` button that zooms the pane, and the
   frame of the zoomed window has a `⊟` button at its top right that puts it back in its place.
+- Join tabs with the mouse: drag a tab off the tab bar and the tab under the pointer is shown; release
+  it there and a dialog adds the dragged tab to that tab as a split (side by side or one above the
+  other).
+- Split a pane off with the mouse: drag a pane of a split tab by its header onto the tab bar and it
+  becomes a tab of its own, after the tab under the pointer.
 
 ## [1.4.0] - 2026-12-03
 

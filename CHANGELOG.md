@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-03
+
 ### Added
 - Tabs at the left or right: `ui.tabs_position: left | right` (Settings → Appearance → Tabs) shows the
   tabs as a column beside the sessions, one per row, with the buttons in its first row; the column
@@ -343,7 +345,8 @@ options change only in a new major version.
   item editing, scripts, widgets, local shell, settings inside the program.
 - On the first start, offer to copy the config directory of the project's former name.
 
-[Unreleased]: https://github.com/sichkarmg/vaultcrab/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/sichkarmg/vaultcrab/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sichkarmg/vaultcrab/compare/v1.0.0...v1.1.0

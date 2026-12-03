@@ -46,7 +46,7 @@ func TestPaneCloseButton(t *testing.T) {
 	pr := tb.ws.Geometry().Panes[left]
 	r := m.bodyRect()
 	x := r.x + pr.X + pr.W - 2 // inside " ✕ "
-	if !tb.closeButtonAt(m, left, x-r.x, pr.Y) {
+	if tb.paneButtonAt(m, left, x-r.x, pr.Y) != "close" {
 		t.Fatalf("no close button at %d (pane %+v)", x, pr)
 	}
 	m.Update(tea.MouseMsg{X: x, Y: r.y + pr.Y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
@@ -57,7 +57,7 @@ func TestPaneCloseButton(t *testing.T) {
 		t.Error("the other pane was closed")
 	}
 	// one pane: no header, no button
-	if tb.closeButtonAt(m, tb.ws.Panes()[0], x-r.x, 0) {
+	if tb.paneButtonAt(m, tb.ws.Panes()[0], x-r.x, 0) != "" {
 		t.Error("close button on a single pane")
 	}
 }

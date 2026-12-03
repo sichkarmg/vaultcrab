@@ -518,11 +518,11 @@ Keys: `Enter` connect, `/` search, `x` scripts, `t` local shell, `j` through a j
 `Ctrl+B` (configurable): `|` and `-` split (the host of the current pane is offered first, so `Enter`
 clones it), `c` clone the session into a new tab, `R` rename the tab, `j` jump host picker, `T` tunnels, arrows
 move focus, `z` zoom, `[` scrollback, `x` close pane, `&` close the tab with all its panes. In a split
-tab each pane header has a `✕` button that closes just that pane; `Ctrl+D`
+tab each pane header has a `⊞` button that zooms that pane and a `✕` button that closes just that pane; `Ctrl+D`
 closes a broken or finished pane (`Enter` reconnects it). `z` shows the focused pane of a split tab as a
 window over the others, 5 columns from the left and right edges and 3 rows from the top and bottom
-(`ui.zoom_margin`, Settings → Appearance → Zoomed pane margin; 0 fills the tab); `z` again or a click
-beside the window puts it back in its place. Drag the `│` / `─` line between panes with the mouse to
+(`ui.zoom_margin`, Settings → Appearance → Zoomed pane margin; 0 fills the tab); `z` again, the `⊟`
+button in its frame or a click beside the window puts it back in its place. Drag the `│` / `─` line between panes with the mouse to
 resize them.
 
 **Tab bar** (Settings → Appearance): **Tabs** at the `top` (default), `bottom`, `left` or `right`

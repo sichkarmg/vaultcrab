@@ -349,8 +349,9 @@ func (t *tab) mouse(m *Model, msg tea.MouseMsg, x0, y0 int) tea.Cmd {
 	if f, ok := t.ws.Floating(); ok {
 		// the zoomed pane floats over the others: a click beside it puts
 		// it back in its place
-		if !f.Contains(x, y) {
-			if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
+		press := msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft
+		if !f.Contains(x, y) || t.onUnzoomButton(m, x, y) {
+			if press {
 				t.ws.ToggleZoom()
 			}
 			return nil
@@ -367,11 +368,16 @@ func (t *tab) mouse(m *Model, msg tea.MouseMsg, x0, y0 int) tea.Cmd {
 		return nil
 	}
 	if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
-		t.ws.Focus(hit.Pane)
-		if t.closeButtonAt(m, hit.Pane, x, y) {
+		switch t.paneButtonAt(m, hit.Pane, x, y) {
+		case "close":
+			t.ws.Focus(hit.Pane)
 			m.confirmClosePane(t) // asks only for a live session
 			return nil
+		case "zoom":
+			t.zoomPane(m, hit.Pane)
+			return nil
 		}
+		t.ws.Focus(hit.Pane)
 	}
 	s := t.ws.Session(hit.Pane)
 	tr, ok := t.ws.TermRect(hit.Pane)
@@ -502,7 +508,12 @@ func (t *tab) paneLines(m *Model, id core.PaneID, pr core.Rect, focused bool) []
 			head += stDim.Render(title + " " + info)
 		}
 		btn := m.paneCloseButton()
-		if bw := ansi.StringWidth(btn); pr.W > bw+4 {
+		zb := m.zoomButton()
+		bw, zw := ansi.StringWidth(btn), ansi.StringWidth(zb)
+		switch {
+		case pr.W > bw+zw+4:
+			head = padRight(ansi.Truncate(head, pr.W-bw-zw, m.g.ell), pr.W-bw-zw) + stKey.Render(zb) + stQuit.Render(btn)
+		case pr.W > bw+4:
 			head = padRight(ansi.Truncate(head, pr.W-bw, m.g.ell), pr.W-bw) + stQuit.Render(btn)
 		}
 		out = append(out, padRight(ansi.Truncate(head, pr.W, m.g.ell), pr.W))
@@ -515,15 +526,35 @@ func (t *tab) paneLines(m *Model, id core.PaneID, pr core.Rect, focused bool) []
 // paneCloseButton is drawn at the right end of each pane header.
 func (m *Model) paneCloseButton() string { return " " + m.ascii("✕") + " " }
 
-// closeButtonAt reports whether (x, y) of the tab body is the close button
-// in the header of pane id.
-func (t *tab) closeButtonAt(m *Model, id core.PaneID, x, y int) bool {
+// paneButtonAt names the button at (x, y) of the tab body in the header of
+// pane id: "close", "zoom" or "" (none).
+func (t *tab) paneButtonAt(m *Model, id core.PaneID, x, y int) string {
 	if _, float := t.ws.Floating(); float && id == t.ws.Focused() {
-		return false // its frame has no close button
+		return "" // its frame has the button that puts it back instead
 	}
 	pr, ok := t.ws.Geometry().Panes[id]
-	bw := ansi.StringWidth(m.paneCloseButton())
-	return ok && t.ws.Headers() && pr.H > 1 && pr.W > bw+4 && y == pr.Y && x >= pr.X+pr.W-bw && x < pr.X+pr.W
+	bw, zw := ansi.StringWidth(m.paneCloseButton()), ansi.StringWidth(m.zoomButton())
+	if !ok || !t.ws.Headers() || pr.H <= 1 || pr.W <= bw+4 || y != pr.Y {
+		return ""
+	}
+	end := pr.X + pr.W
+	switch {
+	case x >= end-bw && x < end:
+		return "close"
+	case pr.W > bw+zw+4 && x >= end-bw-zw && x < end-bw:
+		return "zoom"
+	}
+	return ""
+}
+
+// zoomPane zooms pane id of t (or puts the zoomed pane back).
+func (t *tab) zoomPane(m *Model, id core.PaneID) {
+	if t.ws.Len() < 2 {
+		return
+	}
+	t.ws.Focus(id) // another pane: the zoomed one goes back first
+	t.ws.SetZoomMargin(m.zoomMargin())
+	t.ws.ToggleZoom()
 }
 
 // clickTab acts on a left click at x (relative) in a tab bar entry: the
